@@ -21,14 +21,14 @@ export function AppBottomNavigation({ active, tripId }: { active: AppDestination
   const insets = useSafeAreaInsets();
   function navigate(destination: typeof DESTINATIONS[number]) {
     if (destination.key === active) return;
-    if (destination.key === 'home') { router.push('/'); return; }
-    if (destination.key === 'more') { router.push('/more'); return; }
+    if (destination.key === 'home') { router.navigate('/'); return; }
+    if (destination.key === 'more') { router.navigate('/more'); return; }
     if (destination.key === 'trip') {
-      if (tripId) router.push({ pathname: '/trips/[id]', params: { id: tripId } });
-      else router.push('/');
+      if (tripId) router.navigate({ pathname: '/trips/[id]', params: { id: tripId } });
+      else router.navigate('/');
       return;
     }
-    router.push({ pathname: destination.route as '/guide' | '/shopping' | '/journal' | '/preparation', params: tripId ? { tripId } : {} });
+    router.navigate({ pathname: destination.route as '/guide' | '/shopping' | '/journal' | '/preparation', params: tripId ? { tripId } : {} });
   }
   return <View style={[styles.position, { bottom: Math.max(insets.bottom, 8) + 7 }]}>
     <View accessibilityRole="tablist" accessibilityLabel="\u4e3b\u8981\u5c0e\u89bd" style={styles.bar}>
