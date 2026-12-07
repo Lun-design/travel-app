@@ -15,6 +15,8 @@ import { groupVouchersByDate } from '@/lib/voucher-date-grouping';
 import { copyVoucherReference } from '@/lib/voucher-files';
 import { VoucherOfflineAction } from './VoucherOfflineAction';
 import { selectionKeyboardProps } from '@/lib/selection-keyboard';
+import { decodeDisplayText } from '@/lib/display-text';
+import { TripTravelBookingsPanel } from './TripTravelBookingsPanel';
 const EMPTY_VOUCHERS: Voucher[] = [];
 
 export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'system', onChanged, initialVouchers = EMPTY_VOUCHERS }: { tripId: string; userId: string; items: ItineraryItem[]; timezone?: string; themeMode?: ThemeMode; onChanged?: () => void | Promise<void>; initialVouchers?: Voucher[] }) {
@@ -201,6 +203,7 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
     <Pressable accessibilityRole="button" accessibilityLabel="展開已過期票券" accessibilityState={{ expanded: showExpired, selected: showExpired }} style={[styles.filterButton, showExpired && styles.filterSelected]} onPress={() => setShowExpired((current) => !current)}><Text style={showExpired ? styles.filterSelectedText : styles.filterText}>已過期 ({dateGroups.expired.length})</Text></Pressable>
   </View>;
   return <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.background }]} style={{ backgroundColor: theme.colors.background }}>
+    <TripTravelBookingsPanel tripId={tripId} userId={userId} />
     {filterButtons}
     {toast ? <Pressable accessibilityRole="button" accessibilityLabel={`${toast}，點擊關閉提示`} style={styles.toast} onPress={() => setToast(null)}><Text accessibilityRole="alert" style={styles.toastText}>{toast}</Text></Pressable> : null}
     <View style={styles.header}><View style={styles.headerCopy}><Text style={styles.title}>🎫 預約與票券</Text><Text style={styles.subtitle}>集中管理門票、機票 QR Code 與飯店預約單。</Text></View><Pressable accessibilityRole="button" accessibilityLabel="新增票券" style={styles.upload} onPress={() => setUploading(true)}><Text style={styles.white}>＋ 新增</Text></Pressable></View>
@@ -211,14 +214,14 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
       <Pressable accessibilityRole="button" accessibilityLabel={`預覽票券：${voucher.title}`} style={styles.info} onPress={() => setPreview(voucher)}>
         {voucher.file_type === 'image' && previewUrls[voucher.id] ? <Image source={{ uri: previewUrls[voucher.id] }} accessibilityLabel={`${voucher.title} 預覽縮圖`} resizeMode="cover" style={styles.thumbnail} /> : <View style={styles.iconBox}><Text style={styles.icon}>{voucher.file_type === 'pdf' ? '📄' : '🖼️'}</Text></View>}
         <View style={styles.content}>
-          <Text numberOfLines={2} style={styles.name}>{voucher.title}</Text>
-          <Text numberOfLines={2} style={styles.meta}>{voucher.file_type.toUpperCase()} · {itemName(voucher.item_id)}</Text>
-          {voucher.usage_at ? <Text numberOfLines={1} style={styles.meta}>使用時間：{voucher.usage_at.replace('T', ' ').slice(0, 16)}</Text> : null}
-          {voucher.notes ? <Text numberOfLines={1} style={styles.meta}>{voucher.notes}</Text> : null}
+          <Text numberOfLines={2} style={styles.name}>{decodeDisplayText(voucher.title)}</Text>
+          <Text numberOfLines={1} style={styles.meta}>{voucher.file_type.toUpperCase()} · {itemName(voucher.item_id)}</Text>
+          {voucher.usage_at ? <Text numberOfLines={1} style={styles.dateValue}>使用日期　{voucher.usage_at.replace('T', ' ').slice(0, 16)}</Text> : null}
+          {voucher.notes ? <Text numberOfLines={3} style={styles.notesValue}>{decodeDisplayText(voucher.notes)}</Text> : null}
         </View>
       </Pressable>
       {voucher.reservation_number?.trim() ? <View style={styles.referenceRow}>
-        <Text selectable style={[styles.meta, styles.reference]}>預約編號：{voucher.reservation_number}</Text>
+        <Text selectable style={[styles.referenceValue, styles.reference]}>預約編號　{decodeDisplayText(voucher.reservation_number)}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={`複製預約編號：${voucher.title}`} style={styles.copyButton} onPress={() => copyReservationNumber(voucher.reservation_number!)}><Text style={styles.copyText}>複製</Text></Pressable>
       </View> : null}
       <VoucherOfflineAction voucher={voucher} userId={userId} revision={offlineRevision} />
@@ -272,20 +275,23 @@ const styles = StyleSheet.create({
   subtitle: { color: EDITORIAL_COLORS.taupe, marginTop: 3 },
   upload: { flexShrink: 0, minHeight: 44, minWidth: 44, justifyContent: 'center', backgroundColor: EDITORIAL_COLORS.terracotta, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 10 },
   white: { color: EDITORIAL_COLORS.paper, fontWeight: '800' },
-  card: { width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box', alignItems: 'stretch', gap: 8, backgroundColor: EDITORIAL_COLORS.paper, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
+  card: { width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box', alignItems: 'stretch', gap: 10, backgroundColor: EDITORIAL_COLORS.paper, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
   info: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   thumbnail: { width: 58, height: 58, flexShrink: 0, borderRadius: 9, backgroundColor: EDITORIAL_COLORS.sand },
   iconBox: { width: 58, height: 58, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: EDITORIAL_COLORS.sand },
   icon: { fontSize: 26 },
   content: { flex: 1, minWidth: 0 },
-  name: { fontSize: 16, fontWeight: '800' },
+  name: { fontSize: 19, fontWeight: '900' },
   meta: { color: EDITORIAL_COLORS.taupe, fontSize: 12, marginTop: 3 },
+  dateValue: { color: EDITORIAL_COLORS.charcoal, fontSize: 15, fontWeight: '800', marginTop: 7 },
+  notesValue: { color: EDITORIAL_COLORS.charcoal, fontSize: 13, lineHeight: 19, marginTop: 5 },
   filterList: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   filterButton: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 999, backgroundColor: EDITORIAL_COLORS.sand },
   filterSelected: { backgroundColor: EDITORIAL_COLORS.terracotta },
   filterText: { color: EDITORIAL_COLORS.charcoal, fontSize: 12, fontWeight: '700' },
   filterSelectedText: { color: EDITORIAL_COLORS.paper, fontSize: 12, fontWeight: '800' },
   referenceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  referenceValue: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '800' },
   reference: { flex: 1, minWidth: 0 },
   copyButton: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 8, backgroundColor: EDITORIAL_COLORS.sand },
   copyText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
