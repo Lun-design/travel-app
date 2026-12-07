@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { listSettlementRecords, type SettlementRecord } from '../../lib/settlement-api';
 import { supabase } from '../../lib/supabase';
 
+let settlementSubscriptionSequence = 0;
+
 export type SettlementRecordsState = {
   records: SettlementRecord[]; loading: boolean; hasLoaded: boolean; error: string | null;
   reload: () => Promise<void>; add: (record: SettlementRecord) => void; remove: (id: string) => void;
@@ -33,7 +35,10 @@ export function useSettlementRecords(tripId: string, userId?: string, enabled = 
     mounted.current = true;
     if (!enabled) return;
     void reload();
-    const channel = supabase.channel(`settlement-records:${tripId}`).on('postgres_changes', { event: '*', schema: 'public', table: 'settlement_records', filter: `trip_id=eq.${tripId}` }, () => { void reload(); }).subscribe();
+    // Each hook instance needs its own topic. Supabase may return the existing
+    // channel for a reused topic, and adding .on() to an already subscribed
+    // channel throws (notably when the budget and expense views overlap).
+    const channel = supabase.channel(`settlement-records:${tripId}:${++settlementSubscriptionSequence}`).on('postgres_changes', { event: '*', schema: 'public', table: 'settlement_records', filter: `trip_id=eq.${tripId}` }, () => { void reload(); }).subscribe();
     const online = () => { void reload(); };
     if (typeof window !== 'undefined') window.addEventListener('online', online);
     return () => {

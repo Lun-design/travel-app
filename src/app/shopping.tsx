@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TripModuleLayout, type TripModuleContext } from '@/components/TripModuleLayout';
 import { EDITORIAL_COLORS } from '@/lib/theme';
@@ -7,6 +7,19 @@ import { deleteShoppingItem, listShoppingItems, saveShoppingItem, updateShopping
 
 type ItemFilter = '全部' | '未購買' | '已購買';
 const CURRENCY_LABELS: Record<SupportedCurrency, string> = { TWD: '台幣 TWD', JPY: '日圓 JPY', KRW: '韓元 KRW', USD: '美元 USD', EUR: '歐元 EUR' };
+
+function getShoppingLoadError(cause: unknown): string {
+  if (cause && typeof cause === 'object') {
+    const error = cause as Record<string, unknown>;
+    if (error.code === '42P01' || error.code === 'PGRST205') return '找不到購物清單資料表，請先在 Supabase 套用購物清單 migration。';
+    const message = [error.message, error.details, error.hint, error.code, error.status]
+      .filter((value) => typeof value === 'string' || typeof value === 'number')
+      .map(String).filter(Boolean).join(' · ');
+    if (message) return `購物清單載入失敗：${message}`;
+  }
+  if (cause instanceof Error && cause.message) return cause.message;
+  return '無法載入購物清單，請檢查網路後重試。';
+}
 
 function ShoppingPanel({ context }: { context: TripModuleContext }) {
   const [items, setItems] = useState<ShoppingItem[]>([]);
@@ -25,15 +38,29 @@ function ShoppingPanel({ context }: { context: TripModuleContext }) {
   const [price, setPrice] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [formError, setFormError] = useState('');
+  const loadRequestId = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestId.current;
     setLoading(true); setError('');
-    try { setItems(await listShoppingItems(context.tripId)); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : '無法載入購物清單。'); }
-    finally { setLoading(false); }
+    try {
+      const loaded = await listShoppingItems(context.tripId);
+      if (requestId === loadRequestId.current) setItems(loaded);
+    }
+    catch (cause) {
+      console.error('[shopping] failed to load items', cause);
+      if (requestId === loadRequestId.current) setError(getShoppingLoadError(cause));
+    }
+    finally { if (requestId === loadRequestId.current) setLoading(false); }
   }, [context.tripId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    if (typeof window === 'undefined') return () => { loadRequestId.current++; };
+    const onOnline = () => { void load(); };
+    window.addEventListener('online', onOnline);
+    return () => { loadRequestId.current++; window.removeEventListener('online', onOnline); };
+  }, [load]);
   useEffect(() => {
     let current = true;
     void exchangeRateService.getSnapshot().then((value) => { if (current) { setSnapshot(value); setManualRate(String(value.rates[currency])); } });
@@ -103,7 +130,7 @@ function ShoppingPanel({ context }: { context: TripModuleContext }) {
 
     <View style={styles.searchRow}><TextInput value={query} onChangeText={setQuery} style={styles.searchInput} placeholder="搜尋商品" /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>{(['全部', '未購買', '已購買'] as ItemFilter[]).map((value) => <Pressable key={value} onPress={() => setFilter(value)} style={[styles.filter, filter === value && styles.filterActive]}><Text style={[styles.filterText, filter === value && styles.filterTextActive]}>{value}</Text></Pressable>)}</ScrollView></View>
     <View style={styles.listHeading}><Text style={styles.listTitle}>▢ 購物清單　{items.length} 項</Text><Pressable style={styles.addButton} onPress={openAdd}><Text style={styles.addButtonText}>＋ 新增商品</Text></Pressable></View>
-    {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    {error ? <View style={styles.errorRow}><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={styles.retryButton}><Text style={styles.retryText}>重試</Text></Pressable></View> : null}
     {loading ? <View style={styles.loading}><ActivityIndicator color={EDITORIAL_COLORS.terracotta} /><Text style={styles.muted}>正在整理購物清單…</Text></View> : null}
     {!loading && items.length ? <View style={styles.summary}><Text style={styles.summaryLabel}>已完成 {checkedCount} / {items.length}</Text><Text style={styles.summaryAmount}>預估尚需 NT${Math.round(totalTwd).toLocaleString()}</Text></View> : null}
     {!loading && visibleItems.map((item) => <View key={item.id} style={[styles.itemCard, item.is_checked && styles.itemChecked]}>
@@ -180,7 +207,10 @@ const styles = StyleSheet.create({
   quantity: { minWidth: 16, textAlign: 'center', color: EDITORIAL_COLORS.charcoal, fontWeight: '800', fontSize: 11 },
   favorite: { minWidth: 30, minHeight: 38, alignItems: 'center', justifyContent: 'center' },
   favoriteText: { color: EDITORIAL_COLORS.terracotta, fontSize: 18 },
-  error: { color: EDITORIAL_COLORS.dangerText, backgroundColor: EDITORIAL_COLORS.dangerSoft, padding: 9, borderRadius: 9, fontSize: 11 },
+  errorRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  error: { flex: 1, color: EDITORIAL_COLORS.dangerText, backgroundColor: EDITORIAL_COLORS.dangerSoft, padding: 9, borderRadius: 9, fontSize: 11 },
+  retryButton: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9, backgroundColor: EDITORIAL_COLORS.sand },
+  retryText: { color: EDITORIAL_COLORS.terracotta, fontWeight: '800', fontSize: 11 },
   loading: { minHeight: 90, alignItems: 'center', justifyContent: 'center', gap: 8 },
   empty: { alignItems: 'center', gap: 7, padding: 20, borderRadius: 14, backgroundColor: EDITORIAL_COLORS.paper },
   emptyTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '800' },

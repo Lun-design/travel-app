@@ -13,9 +13,17 @@ const GUIDE_FILTERS: GuideFilter[] = ['全部', '自然', '文化歷史', '城�
 const CATEGORY_THEME: Record<Exclude<GuideCategory, '收藏'>, RecommendationThemeId> = {
   景點: 'must-see', 美食: 'food', 逛街: 'indoor', 交通: 'free-time',
 };
-const CATEGORY_SEARCH_HINT: Record<Exclude<GuideCategory, '收藏'>, string> = {
-  景點: '景點 旅遊地標', 美食: '餐廳 美食', 逛街: '購物 商店', 交通: '交通 車站',
-};
+
+function localizedGuideSearchQuery(query: string, destination: string): string | null {
+  if (!/日本|japan|\bjp\b/i.test(destination)) return null;
+  const term = query.toLocaleLowerCase();
+  const japaneseTerm = /燒烤|烤肉|燒肉|焼肉/.test(term) ? '焼肉'
+    : /火鍋|鍋物/.test(term) ? '鍋料理'
+      : /咖啡|咖啡廳/.test(term) ? 'カフェ'
+        : /購物|商店|購物中心/.test(term) ? 'ショッピング'
+          : /步道|健行|登山/.test(term) ? 'ハイキング' : null;
+  return japaneseTerm ? `${japaneseTerm} Japan` : null;
+}
 
 function categoryForPlace(place: GlobalPlaceSearchResult): string {
   if (place.types?.some((type) => /restaurant|food|cafe|meal/i.test(type))) return '美食';
@@ -65,19 +73,22 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
     const destination = context.trip.destination?.trim() ?? '';
     const queryIncludesDestination = destination && value.toLocaleLowerCase().includes(destination.toLocaleLowerCase());
     const locationQuery = destination && !queryIncludesDestination ? `${value} ${destination}` : value;
-    const categoryHint = category === '收藏' ? '' : CATEGORY_SEARCH_HINT[category];
-    const searchQuery = `${locationQuery} ${categoryHint}`.trim();
+    const searchQueries = [...new Set([localizedGuideSearchQuery(value, destination), locationQuery].filter((item): item is string => Boolean(item)))];
     setSearching(true); setMessage('');
     try {
-      const places = await searchGlobalPlaces(searchQuery);
-      const inDestination = filterGlobalRecommendationsByDestination(places, destination);
-      const seen = new Set<string>();
-      const unique = inDestination.filter((place) => {
-        const identity = `${place.title.trim().toLocaleLowerCase()}|${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`;
-        if (seen.has(identity)) return false;
-        seen.add(identity);
-        return true;
-      });
+      let unique: GlobalPlaceSearchResult[] = [];
+      for (const searchQuery of searchQueries) {
+        const places = await searchGlobalPlaces(searchQuery);
+        const inDestination = filterGlobalRecommendationsByDestination(places, destination);
+        const seen = new Set<string>();
+        unique = inDestination.filter((place) => {
+          const identity = `${place.title.trim().toLocaleLowerCase()}|${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`;
+          if (seen.has(identity)) return false;
+          seen.add(identity);
+          return true;
+        });
+        if (unique.length) break;
+      }
       if (requestId === searchRequestId.current) setResults(unique);
     }
     catch (error) {
