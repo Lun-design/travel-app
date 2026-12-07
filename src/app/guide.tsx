@@ -1,0 +1,188 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TripModuleLayout, type TripModuleContext } from '@/components/TripModuleLayout';
+import { EDITORIAL_COLORS } from '@/lib/theme';
+import { createTripPlace, scheduleTripPlace, type TripPlace } from '@/lib/trip-places-api';
+import { searchDynamicRecommendationsPage, searchGlobalPlaces, type GlobalPlaceSearchResult, type RecommendationThemeId } from '@/lib/global-recommendations';
+import { getSpotImageUrl } from '@/lib/spot-image';
+
+type GuideCategory = '景點' | '美食' | '逛街' | '交通' | '收藏';
+type GuideFilter = '全部' | '自然' | '文化歷史' | '城市景觀' | '休閒';
+const GUIDE_CATEGORIES: GuideCategory[] = ['景點', '美食', '逛街', '交通', '收藏'];
+const GUIDE_FILTERS: GuideFilter[] = ['全部', '自然', '文化歷史', '城市景觀', '休閒'];
+const CATEGORY_THEME: Record<Exclude<GuideCategory, '收藏'>, RecommendationThemeId> = {
+  景點: 'must-see', 美食: 'food', 逛街: 'indoor', 交通: 'free-time',
+};
+
+function categoryForPlace(place: GlobalPlaceSearchResult): string {
+  if (place.types?.some((type) => /restaurant|food|cafe|meal/i.test(type))) return '美食';
+  if (place.types?.some((type) => /transit|station|airport|bus|train/i.test(type))) return '交通';
+  if (place.types?.some((type) => /shopping|store|market|mall/i.test(type))) return '逛街';
+  return '景點';
+}
+
+function matchesFilter(place: GlobalPlaceSearchResult, filter: GuideFilter) {
+  if (filter === '全部') return true;
+  const searchable = `${place.title} ${place.address} ${(place.types ?? []).join(' ')}`.toLocaleLowerCase();
+  const terms: Record<Exclude<GuideFilter, '全部'>, RegExp> = {
+    自然: /nature|park|garden|mountain|lake|beach|自然|公園|山|湖|海岸/i,
+    文化歷史: /museum|historic|shrine|temple|castle|文化|歷史|神社|寺|城|博物館/i,
+    城市景觀: /tower|skyline|observation|landmark|城市|景觀|塔|展望/i,
+    休閒: /leisure|cafe|shopping|amusement|休閒|咖啡|購物|遊樂/i,
+  };
+  return terms[filter].test(searchable);
+}
+
+function GuidePanel({ context }: { context: TripModuleContext }) {
+  const [category, setCategory] = useState<GuideCategory>('景點');
+  const [filter, setFilter] = useState<GuideFilter>('全部');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<GlobalPlaceSearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [manualTitle, setManualTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const savedPlaces = useMemo(() => context.data.places.filter((place) => place.status === 'saved'), [context.data.places]);
+
+  useEffect(() => {
+    if (category === '收藏') { setResults([]); return; }
+    let current = true;
+    setSearching(true);
+    void searchDynamicRecommendationsPage(context.trip.destination || '日本', CATEGORY_THEME[category])
+      .then((page) => { if (current) setResults(page.results); })
+      .catch((error: unknown) => { if (current) setMessage(error instanceof Error ? error.message : '推薦暫時無法載入。'); })
+      .finally(() => { if (current) setSearching(false); });
+    return () => { current = false; };
+  }, [category, context.trip.destination]);
+
+  async function search() {
+    const value = query.trim();
+    if (value.length < 2) return;
+    setSearching(true); setMessage('');
+    try { setResults(await searchGlobalPlaces(value)); }
+    catch (error) { setResults([]); setMessage(error instanceof Error ? error.message : '搜尋失敗，請稍後再試。'); }
+    finally { setSearching(false); }
+  }
+
+  async function savePlace(place: GlobalPlaceSearchResult) {
+    if (savedPlaces.some((item) => item.title.trim().toLocaleLowerCase() === place.title.trim().toLocaleLowerCase())) {
+      setMessage('這個地點已收藏到目前行程。'); return;
+    }
+    setBusyId(place.id); setMessage('');
+    try {
+      await createTripPlace({ trip_id: context.tripId, title: place.title, address: place.address || null, lat: place.latitude, lng: place.longitude, category: place.category, notes: null, created_by: context.data.userId, ...(place.source.photoReference ? { photo_reference: place.source.photoReference } : {}) });
+      await context.data.reloadPlaces();
+      setMessage(`已收藏「${place.title}」。`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : '收藏失敗，請稍後再試。'); }
+    finally { setBusyId(null); }
+  }
+
+  async function schedulePlace(place: GlobalPlaceSearchResult) {
+    setBusyId(place.id); setMessage('');
+    try {
+      let saved = savedPlaces.find((item) => item.title.trim().toLocaleLowerCase() === place.title.trim().toLocaleLowerCase());
+      if (!saved) saved = await createTripPlace({ trip_id: context.tripId, title: place.title, address: place.address || null, lat: place.latitude, lng: place.longitude, category: place.category, notes: null, created_by: context.data.userId, ...(place.source.photoReference ? { photo_reference: place.source.photoReference } : {}) });
+      await scheduleTripPlace(saved.id, { dayNumber: context.days[0] ?? 1, startTime: '10:00', createdBy: context.data.userId });
+      await Promise.all([context.data.reloadPlaces(), context.data.reload()]);
+      setMessage(`已排入 Day ${context.days[0] ?? 1}：${place.title}`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : '排入行程失敗。'); }
+    finally { setBusyId(null); }
+  }
+
+  async function addManualPlace() {
+    if (manualTitle.trim().length < 2) return;
+    setBusyId('manual');
+    try {
+      await createTripPlace({ trip_id: context.tripId, title: manualTitle.trim(), address: null, lat: null, lng: null, category: 'spot', notes: null, created_by: context.data.userId });
+      await context.data.reloadPlaces(); setMessage(`已收藏「${manualTitle.trim()}」。`); setManualTitle('');
+    } catch (error) { setMessage(error instanceof Error ? error.message : '新增失敗。'); }
+    finally { setBusyId(null); }
+  }
+
+  const visibleResults = results.filter((place) => filter === '全部' || matchesFilter(place, filter));
+  return <View style={styles.content}>
+    <View style={styles.categories}>{GUIDE_CATEGORIES.map((value, index) => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: category === value }} onPress={() => { setCategory(value); setFilter('全部'); }} style={[styles.category, category === value && styles.categoryActive]}><Text style={[styles.categoryIcon, category === value && styles.categoryTextActive]}>{['⌂', '♨', '▱', '✈', '♧'][index]}</Text><Text style={[styles.categoryText, category === value && styles.categoryTextActive]}>{value}</Text></Pressable>)}</View>
+    <View style={styles.searchRow}><TextInput style={styles.searchInput} value={query} onChangeText={setQuery} onSubmitEditing={() => void search()} placeholder="地點、區域或關鍵字" placeholderTextColor={EDITORIAL_COLORS.taupe} returnKeyType="search" /><Pressable accessibilityRole="button" style={styles.searchButton} onPress={() => void search()}><Text style={styles.searchButtonText}>{searching ? '…' : '搜尋'}</Text></Pressable></View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>{GUIDE_FILTERS.map((value) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)} style={[styles.filter, filter === value && styles.filterActive]}><Text style={[styles.filterText, filter === value && styles.filterTextActive]}>{value}</Text></Pressable>)}</ScrollView>
+    {category === '收藏' ? <>
+      <Text style={styles.sectionTitle}>已收藏地點　{savedPlaces.length}</Text>
+      {savedPlaces.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>收藏你的旅行靈感</Text><Text style={styles.muted}>先搜尋地點，收藏後就能排進行程。</Text></View> : savedPlaces.map((place) => <SavedGuideCard key={place.id} place={place} />)}
+    </> : <>
+      <Text style={styles.sectionTitle}>{query.trim() ? '搜尋結果' : `${context.trip.destination || '目的地'}・${category}`}</Text>
+      {searching ? <View style={styles.loading}><ActivityIndicator color={EDITORIAL_COLORS.terracotta} /><Text style={styles.muted}>小狗正在找好去處…</Text></View> : null}
+      {message ? <Text accessibilityRole="alert" style={styles.notice}>{message}</Text> : null}
+      {!searching && visibleResults.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>目前沒有符合的地點</Text><Text style={styles.muted}>可調整分類或條件，也可以新增自己的靈感。</Text><View style={styles.manualRow}><TextInput value={manualTitle} onChangeText={setManualTitle} placeholder="輸入地點名稱" style={styles.manualInput} /><Pressable style={styles.smallPrimary} disabled={busyId === 'manual'} onPress={() => void addManualPlace()}><Text style={styles.primaryText}>新增收藏</Text></Pressable></View></View> : null}
+      {visibleResults.map((place) => <GuideCard key={place.id} place={place} busy={busyId === place.id} onSave={() => void savePlace(place)} onSchedule={() => void schedulePlace(place)} />)}
+    </>}
+    <Pressable style={styles.addButton} onPress={() => { setCategory('收藏'); setManualTitle(''); }}><Text style={styles.addButtonText}>＋ 新增靈感地點</Text></Pressable>
+  </View>;
+}
+
+function GuideCard({ place, busy, onSave, onSchedule }: { place: GlobalPlaceSearchResult; busy: boolean; onSave: () => void; onSchedule: () => void }) {
+  const image = place.imageUrl ?? place.photoUrl ?? getSpotImageUrl({ id: place.id, name: place.title, address: place.address, category: place.category });
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.title} ${place.address}`)}`;
+  const guideUrl = `https://www.google.com/search?q=${encodeURIComponent(`${place.title} 官方網站 旅遊攻略`)}`;
+  return <View style={styles.placeCard}>
+    <View style={styles.placeTitleRow}><Text numberOfLines={2} style={styles.placeTitle}>{place.title}</Text><Pressable accessibilityRole="button" accessibilityLabel={`收藏${place.title}`} onPress={onSave} disabled={busy}><Text style={styles.bookmark}>♧</Text></Pressable></View>
+    <View style={styles.placeMain}><Image source={{ uri: image }} style={styles.placeImage} /><View style={styles.metrics}><Metric label="開放時間" value="待確認" /><Metric label="門票費用" value="待確認" /><Metric label="建議停留" value={place.estimatedDurationMinutes ? `${Math.round(place.estimatedDurationMinutes / 30) / 2} 小時` : '—'} /></View></View>
+    <Text numberOfLines={2} style={styles.address}>{place.address || '地址待補充'}</Text>
+    <View style={styles.placeActions}><Pressable style={styles.cardAction} onPress={() => void Linking.openURL(mapUrl)}><Text style={styles.actionText}>⌖ 開啟地圖</Text></Pressable><Pressable style={styles.cardAction} onPress={() => void Linking.openURL(guideUrl)}><Text style={styles.actionText}>◎ 官方資訊</Text></Pressable><Pressable style={[styles.cardAction, styles.primaryCardAction]} onPress={onSchedule} disabled={busy}><Text style={styles.primaryText}>{busy ? '處理中…' : '＋ 排入行程'}</Text></Pressable></View>
+  </View>;
+}
+
+function SavedGuideCard({ place }: { place: TripPlace }) {
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.title} ${place.address ?? ''}`)}`;
+  return <View style={styles.placeCard}><View style={styles.placeTitleRow}><Text style={styles.placeTitle}>{place.title}</Text><Text style={styles.bookmark}>♧</Text></View><Text style={styles.address}>{place.address || '地址待補充'}</Text><View style={styles.placeActions}><Pressable style={[styles.cardAction, styles.primaryCardAction]} onPress={() => void Linking.openURL(mapUrl)}><Text style={styles.primaryText}>⌖ 開啟地圖</Text></Pressable><Pressable style={styles.cardAction} onPress={() => Alert.alert('地點資訊', '可在行程頁的靈感收藏庫編輯或安排日期。')}><Text style={styles.actionText}>查看收藏</Text></Pressable></View></View>;
+}
+
+function Metric({ label, value }: { label: string; value: string }) { return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricLabel}>{label}</Text></View>; }
+
+export default function GuideScreen() {
+  return <TripModuleLayout active="guide" title="旅行攻略" eyebrow="EXPLORE TOGETHER">{(context) => <GuidePanel context={context} />}</TripModuleLayout>;
+}
+
+const styles = StyleSheet.create({
+  content: { gap: 9 },
+  categories: { flexDirection: 'row', gap: 6 },
+  category: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 14, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.sand },
+  categoryActive: { backgroundColor: EDITORIAL_COLORS.paper, borderColor: EDITORIAL_COLORS.terracotta, borderWidth: 1.5 },
+  categoryIcon: { color: EDITORIAL_COLORS.taupe, fontSize: 19, lineHeight: 22 },
+  categoryText: { color: EDITORIAL_COLORS.taupe, fontSize: 10, fontWeight: '700' },
+  categoryTextActive: { color: EDITORIAL_COLORS.charcoal },
+  searchRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, color: EDITORIAL_COLORS.charcoal },
+  searchButton: { minWidth: 64, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: EDITORIAL_COLORS.terracotta },
+  searchButtonText: { color: EDITORIAL_COLORS.paper, fontWeight: '800' },
+  filterRow: { gap: 6, paddingVertical: 2 },
+  filter: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 12, backgroundColor: EDITORIAL_COLORS.sand },
+  filterActive: { backgroundColor: EDITORIAL_COLORS.terracottaSoft },
+  filterText: { color: EDITORIAL_COLORS.taupe, fontSize: 11, fontWeight: '700' },
+  filterTextActive: { color: EDITORIAL_COLORS.charcoal },
+  sectionTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 16, fontWeight: '800', marginTop: 4 },
+  placeCard: { padding: 12, borderRadius: 17, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, gap: 8 },
+  placeTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  placeTitle: { flex: 1, color: EDITORIAL_COLORS.charcoal, fontSize: 17, fontWeight: '800' },
+  bookmark: { fontSize: 20, color: EDITORIAL_COLORS.charcoal, paddingHorizontal: 5 },
+  placeMain: { flexDirection: 'row', gap: 8 },
+  placeImage: { width: 78, minHeight: 90, borderRadius: 11, backgroundColor: EDITORIAL_COLORS.sand },
+  metrics: { flex: 1, flexDirection: 'row', borderRadius: 11, backgroundColor: EDITORIAL_COLORS.oat, overflow: 'hidden' },
+  metric: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 2, borderRightWidth: 1, borderRightColor: EDITORIAL_COLORS.line },
+  metricValue: { color: EDITORIAL_COLORS.charcoal, fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  metricLabel: { color: EDITORIAL_COLORS.taupe, fontSize: 9, textAlign: 'center' },
+  address: { color: EDITORIAL_COLORS.taupe, fontSize: 11, lineHeight: 16 },
+  placeActions: { flexDirection: 'row', alignItems: 'center', gap: 5, borderTopWidth: 1, borderTopColor: EDITORIAL_COLORS.line, paddingTop: 7 },
+  cardAction: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: EDITORIAL_COLORS.oat },
+  primaryCardAction: { backgroundColor: EDITORIAL_COLORS.terracotta },
+  actionText: { color: EDITORIAL_COLORS.charcoal, fontSize: 10, fontWeight: '700' },
+  primaryText: { color: EDITORIAL_COLORS.paper, fontSize: 10, fontWeight: '800' },
+  loading: { minHeight: 100, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  muted: { color: EDITORIAL_COLORS.taupe, textAlign: 'center', fontSize: 12 },
+  notice: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, backgroundColor: EDITORIAL_COLORS.terracottaSoft, padding: 9, borderRadius: 9 },
+  empty: { alignItems: 'center', gap: 7, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
+  emptyTitle: { color: EDITORIAL_COLORS.charcoal, fontWeight: '800' },
+  manualRow: { width: '100%', flexDirection: 'row', gap: 6 },
+  manualInput: { flex: 1, minWidth: 0, minHeight: 42, borderRadius: 9, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, paddingHorizontal: 10, color: EDITORIAL_COLORS.charcoal },
+  smallPrimary: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 9, backgroundColor: EDITORIAL_COLORS.terracotta },
+  addButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: EDITORIAL_COLORS.terracotta },
+  addButtonText: { color: EDITORIAL_COLORS.terracotta, fontWeight: '800' },
+});

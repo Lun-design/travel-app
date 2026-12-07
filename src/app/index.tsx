@@ -14,6 +14,7 @@ import { EDITORIAL_COLORS } from '@/lib/theme';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { UserProfileModal } from '@/components/UserProfileModal';
 import { cloneTripById } from '@/lib/trip-cloning';
+import { AppBottomNavigation } from '@/components/AppBottomNavigation';
 
 const HOME_AVATAR_LIMIT = 4;
 const TRIP_COVER_URL = 'https://images.unsplash.com/photo-1500534623283-312aade485b7?w=1200';
@@ -139,7 +140,7 @@ export default function HomeScreen() {
 
   useEffect(() => { void load(); }, []);
 
-  if (loading) return <View style={styles.center}><PuppyMascot puppy="-5" size={72} accessibilityLabel="載入中" /><Text style={styles.loadingText}>載入行程中…</Text></View>;
+  if (loading) return <View style={styles.center}><PuppyMascot puppy="-5" size={72} accessibilityLabel="載入中" /><Text style={styles.loadingText}>載入行程中…</Text><AppBottomNavigation active="home" /></View>;
 
   return <View style={styles.container}>
     <View style={styles.header}>
@@ -202,12 +203,13 @@ export default function HomeScreen() {
     </> : null}
     <InviteTripModal visible={joinVisible} onClose={() => setJoinVisible(false)} onJoined={(id) => router.push(`/trips/${id}`)} />
     <UserProfileModal visible={profileVisible} profile={profile} onClose={() => setProfileVisible(false)} onSaved={(updated) => { setProfile(updated); setMembers((current) => Object.fromEntries(Object.entries(current).map(([tripId, tripMembers]) => [tripId, tripMembers.map((member) => member.user_id === updated.id ? { ...member, profile: { ...member.profile, display_name: updated.display_name, full_name: updated.full_name, email: updated.email, avatar_url: updated.avatar_url } } : member)]))); }} />
+    <AppBottomNavigation active="home" tripId={trips[0]?.id} />
   </View>;
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: EDITORIAL_COLORS.oat, paddingHorizontal: 22, paddingTop: 28 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: EDITORIAL_COLORS.oat },
+  container: { flex: 1, backgroundColor: EDITORIAL_COLORS.oat, paddingHorizontal: 22, paddingTop: 28, paddingBottom: 92 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: EDITORIAL_COLORS.oat, paddingBottom: 90 },
   loadingText: { color: EDITORIAL_COLORS.taupe, marginTop: 10 },
   header: { marginBottom: 18, gap: 10 },
   headerTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
@@ -219,7 +221,7 @@ const styles = StyleSheet.create({
   utilityButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   link: { color: EDITORIAL_COLORS.terracotta, fontWeight: '700' },
   profileButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  list: { gap: 16, paddingBottom: 32 },
+  list: { gap: 16, paddingBottom: 124 },
   cardWrap: { gap: 8 },
   card: { borderRadius: 14, backgroundColor: EDITORIAL_COLORS.paper, overflow: 'hidden', borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
   cover: { height: 132, justifyContent: 'flex-end' },

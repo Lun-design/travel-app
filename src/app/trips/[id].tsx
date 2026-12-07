@@ -46,6 +46,7 @@ import { TripInfoShortcuts } from '@/components/trip-detail/TripInfoShortcuts';
 import { TripGettingStarted } from '@/components/trip-detail/TripGettingStarted';
 import { getTripSearchDestination, type TripSearchResult } from '@/lib/trip-search';
 import { positionNewItineraryItem } from '@/lib/itinerary-create';
+import { AppBottomNavigation } from '@/components/AppBottomNavigation';
 
 export default function TripDetailScreen() {
   const scrollAfterSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -370,7 +371,7 @@ export default function TripDetailScreen() {
     <TripGettingStarted isTripEmpty={!data.items.some((item) => !item.is_backup)} isDayEmpty={visibleItems.length === 0} day={day} theme={theme} onAdd={() => { setEditingItem(null); setInsertPosition(null); setItemModal(true); }} onImport={() => { setImportAction('import'); setImportVisible(true); }} onInvite={() => setInviteVisible(true)} />
   </>;
 
-  return <ActiveTripContext.Provider value={trip.id}><View style={[styles.container, { backgroundColor: getTripJournalPalette(theme).page, paddingHorizontal: layout.screenPaddingHorizontal, paddingTop: layout.screenPaddingTop, paddingBottom: 22 + insets.bottom }]}>
+  return <ActiveTripContext.Provider value={trip.id}><View style={[styles.container, { backgroundColor: getTripJournalPalette(theme).page, paddingHorizontal: layout.screenPaddingHorizontal, paddingTop: layout.screenPaddingTop, paddingBottom: 82 + insets.bottom }]}>
     <MainScroll style={styles.mainScroll} {...(tab === 'timeline' || tab === 'places' ? { contentContainerStyle: styles.mainContent, keyboardShouldPersistTaps: 'handled' as const } : {})}>
     <TripDetailHeader trip={trip} members={data.members} userId={data.userId} profile={data.profile} theme={theme} themeMode={themeMode} mascotSize={headerMascotSize} insets={insets} onBack={() => router.canGoBack() ? router.back() : router.replace('/')} onInvite={() => setInviteVisible(true)} onThemeModeChange={changeThemeMode} onSettings={() => setSettingsVisible(true)} onShare={() => setShareVisible(true)} onProfile={() => setProfileVisible(true)} onSearch={() => setSearchVisible(true)} compact={layout.compact} syncLabel={compactSynced ? '已同步' : undefined} />
      {/* Offline state replaces the legacy offlineBar: 📡 離線模式：已載入快取行程 */}
@@ -386,8 +387,8 @@ export default function TripDetailScreen() {
     {tab === 'documents' && <View style={styles.panelContainer}><VouchersPanel timezone={trip.timezone} initialVouchers={data.vouchers} themeMode={themeMode} tripId={tripId!} userId={data.userId} items={data.items} onChanged={data.reload} /></View>}
     {tab === 'places' && <TripPlacesPanel focusedPlaceId={focusedPlaceId} tripId={tripId!} userId={data.userId} places={data.places} days={days} destination={trip.destination} themeMode={themeMode} onChanged={refreshPlaces} onScheduled={handlePlaceScheduled} onTimezoneDetected={async (timezone) => { if (timezone !== trip.timezone) { await data.saveTripSettings({ timezone }); await data.reload(); } }} />}
     </MainScroll>
-    {tab === 'timeline' && !layout.compact && <TripAddButton compact={false} textColor={theme.isDark ? theme.colors.background : '#ffffff'} fontSize={layout.fabFontSize} style={[styles.addSpot, { right: layout.fabRight, bottom: layout.fabBottom + insets.bottom, paddingHorizontal: layout.fabPaddingHorizontal, paddingVertical: layout.fabPaddingVertical, maxWidth: layout.fabMaxWidth, backgroundColor: getTripJournalPalette(theme).accent }]} onPress={() => { setEditingItem(null); setInsertPosition(null); setItemModal(true); }} />}
-    <UndoToast label={data.undoLabel || undoNotice} canUndo={data.undoPending} busy={data.syncing} bottom={layout.fabBottom + insets.bottom + 64} onUndo={() => { const returnDay = data.undoReturnDay; if (data.undoLastAction()) { if (returnDay) handleDayChange(returnDay); setUndoNotice('已復原上次操作'); } }} />
+    {tab === 'timeline' && !layout.compact && <TripAddButton compact={false} textColor={theme.isDark ? theme.colors.background : '#ffffff'} fontSize={layout.fabFontSize} style={[styles.addSpot, { right: layout.fabRight, bottom: layout.fabBottom + insets.bottom + 76, paddingHorizontal: layout.fabPaddingHorizontal, paddingVertical: layout.fabPaddingVertical, maxWidth: layout.fabMaxWidth, backgroundColor: getTripJournalPalette(theme).accent }]} onPress={() => { setEditingItem(null); setInsertPosition(null); setItemModal(true); }} />}
+    <UndoToast label={data.undoLabel || undoNotice} canUndo={data.undoPending} busy={data.syncing} bottom={layout.fabBottom + insets.bottom + 138} onUndo={() => { const returnDay = data.undoReturnDay; if (data.undoLastAction()) { if (returnDay) handleDayChange(returnDay); setUndoNotice('已復原上次操作'); } }} />
     <ItineraryItemModal timezone={trip.timezone} visible={itemModal} item={editingItem} day={day} insertPosition={insertPosition} tripStartDate={trip.start_date} tripEndDate={trip.end_date} tripId={tripId!} userId={data.userId} onClose={() => setItemModal(false)} onSave={saveItem} onSaveAndContinue={(input) => saveItem(input, true)} onRefresh={refreshAfterItemSave} onDelete={editingItem ? async () => { await data.removeItem(editingItem.id); setItemModal(false); } : undefined} />
     <ExpenseModal themeMode={themeMode} rateSnapshot={data.rateSnapshot} onLockRate={data.lockRate} visible={expenseModal} tripId={tripId!} expense={editingExpense} members={data.members} userId={data.userId} onClose={() => setExpenseModal(false)} onSave={saveExpense} />
     <InviteTripModal visible={inviteVisible} inviteCode={trip.invite_code} onClose={() => setInviteVisible(false)} />
@@ -397,6 +398,7 @@ export default function TripDetailScreen() {
     <UserProfileModal visible={profileVisible} profile={data.profile} themeMode={themeMode} onClose={() => setProfileVisible(false)} onSaved={(updated) => { data.setProfile(updated); data.setMembers((current) => current.map((member) => member.user_id === updated.id ? { ...member, profile: { ...member.profile, display_name: updated.display_name, full_name: updated.full_name, email: updated.email, avatar_url: updated.avatar_url } } : member)); }} />
     <ShareTripModal visible={shareVisible} tripId={trip.id} userId={data.userId} themeMode={themeMode} onClose={() => setShareVisible(false)} />
     <ItineraryImportModal visible={importVisible} initialAction={importAction} onClear={clearAllItems} currentTripId={trip.id} trips={importTrips.length ? importTrips : [{ id: trip.id, title: trip.title, start_date: trip.start_date, end_date: trip.end_date }]} existingItems={data.items} themeMode={themeMode} onClose={() => setImportVisible(false)} onConfirm={importIntoTrip} />
+    <AppBottomNavigation active="trip" tripId={trip.id} />
   </View></ActiveTripContext.Provider>;
 }
 
@@ -405,7 +407,7 @@ const styles = StyleSheet.create({
   importBar: { width: '100%', alignItems: 'flex-end', marginBottom: 8 },
   importButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderWidth: 1, borderRadius: 9 },
   mainScroll: { flex: 1, minHeight: 0, width: '100%' },
-  mainContent: { width: '100%', flexGrow: 1, paddingBottom: 144 },
+  mainContent: { width: '100%', flexGrow: 1, paddingBottom: 190 },
   container: { flex: 1, width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box', paddingBottom: 22 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingShell: { flex: 1, width: '100%', gap: 16, padding: 20 },
