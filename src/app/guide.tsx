@@ -14,15 +14,15 @@ const CATEGORY_THEME: Record<Exclude<GuideCategory, '收藏'>, RecommendationThe
   景點: 'must-see', 美食: 'food', 逛街: 'indoor', 交通: 'free-time',
 };
 
-function localizedGuideSearchQuery(query: string, destination: string): string | null {
-  if (!/日本|japan|\bjp\b/i.test(destination)) return null;
+function localizedGuideSearchQueries(query: string, destination: string): string[] {
+  if (!/日本|japan|\bjp\b/i.test(destination)) return [];
   const term = query.toLocaleLowerCase();
-  const japaneseTerm = /燒烤|烤肉|燒肉|焼肉/.test(term) ? '焼肉'
-    : /火鍋|鍋物/.test(term) ? '鍋料理'
-      : /咖啡|咖啡廳/.test(term) ? 'カフェ'
-        : /購物|商店|購物中心/.test(term) ? 'ショッピング'
-          : /步道|健行|登山/.test(term) ? 'ハイキング' : null;
-  return japaneseTerm ? `${japaneseTerm} Japan` : null;
+  if (/燒烤|烤肉|燒肉|焼肉/.test(term)) return ['焼肉 Japan', 'yakiniku Japan'];
+  if (/火鍋|鍋物/.test(term)) return ['鍋料理 Japan', 'しゃぶしゃぶ Japan'];
+  if (/咖啡|咖啡廳/.test(term)) return ['カフェ Japan', 'coffee shop Japan'];
+  if (/購物|商店|購物中心/.test(term)) return ['ショッピング Japan', 'shopping Japan'];
+  if (/步道|健行|登山/.test(term)) return ['ハイキング Japan', 'hiking trail Japan'];
+  return [];
 }
 
 function categoryForPlace(place: GlobalPlaceSearchResult): string {
@@ -73,21 +73,20 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
     const destination = context.trip.destination?.trim() ?? '';
     const queryIncludesDestination = destination && value.toLocaleLowerCase().includes(destination.toLocaleLowerCase());
     const locationQuery = destination && !queryIncludesDestination ? `${value} ${destination}` : value;
-    const searchQueries = [...new Set([localizedGuideSearchQuery(value, destination), locationQuery].filter((item): item is string => Boolean(item)))];
+    const searchQueries = [...new Set([...localizedGuideSearchQueries(value, destination), locationQuery])];
     setSearching(true); setMessage('');
     try {
-      let unique: GlobalPlaceSearchResult[] = [];
+      const unique: GlobalPlaceSearchResult[] = [];
+      const seen = new Set<string>();
       for (const searchQuery of searchQueries) {
         const places = await searchGlobalPlaces(searchQuery);
         const inDestination = filterGlobalRecommendationsByDestination(places, destination);
-        const seen = new Set<string>();
-        unique = inDestination.filter((place) => {
+        for (const place of inDestination) {
           const identity = `${place.title.trim().toLocaleLowerCase()}|${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`;
-          if (seen.has(identity)) return false;
+          if (seen.has(identity)) continue;
           seen.add(identity);
-          return true;
-        });
-        if (unique.length) break;
+          unique.push(place);
+        }
       }
       if (requestId === searchRequestId.current) setResults(unique);
     }
