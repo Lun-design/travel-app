@@ -247,7 +247,7 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     if (savingRef.current || protection.recovery) return;
     const operation = formVersion.current;
     if (!titleValid) {
-      setSaveMessage('\u8acb\u5148\u8f38\u5165\u666f\u9ede\u540d\u7a31\u518d\u5132\u5b58');
+      setSaveMessage('請先輸入景點名稱再儲存');
       Alert.alert('欄位未完成', '請輸入景點名稱。');
       return;
     }
@@ -315,7 +315,7 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     } catch (error) {
       if (operation !== formVersion.current) return;
       console.error('[ItineraryItemModal] save failed', error);
-      setSaveMessage(error instanceof Error && error.message ? error.message : '\u666f\u9ede\u5132\u5b58\u5931\u6557\uff0c\u8acb\u7a0d\u5f8c\u518d\u8a66');
+      setSaveMessage(error instanceof Error && error.message ? error.message : '景點儲存失敗，請稍後再試');
       const message = error instanceof Error && error.message ? error.message : '景點儲存失敗，請稍後再試。';
       Alert.alert('儲存失敗', message);
     } finally {

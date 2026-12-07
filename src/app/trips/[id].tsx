@@ -47,7 +47,6 @@ import { TripGettingStarted } from '@/components/trip-detail/TripGettingStarted'
 import { getTripSearchDestination, type TripSearchResult } from '@/lib/trip-search';
 import { positionNewItineraryItem } from '@/lib/itinerary-create';
 import { AppBottomNavigation } from '@/components/AppBottomNavigation';
-import { getVoucherCategoryLabel } from '@/lib/voucher-categories';
 
 export default function TripDetailScreen() {
   const scrollAfterSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -380,18 +379,7 @@ export default function TripDetailScreen() {
     {data.error ? <Text style={styles.error}>{data.error}</Text> : null}
     {/* 📥 一鍵匯入行程 is available from the timeline's more-actions menu. */}
     {/* Map toggle labels: 🗺️ 查看地圖路線 (點擊展開) / 🗺️ 隱藏地圖 */}
-    {tab === 'timeline' && <View style={styles.travelCards}>
-      {(['flight', 'hotel'] as const).map((category) => {
-        const count = data.vouchers.filter((voucher) => getVoucherCategoryLabel(voucher.category, voucher.title).value === category).length;
-        const title = category === 'flight' ? '航班／機票' : '住宿資訊';
-        return <Pressable key={category} accessibilityRole="button" accessibilityLabel={`查看${title}與相關票券`} style={styles.travelCard} onPress={() => setTab('documents')}>
-          <Text style={styles.travelCardIcon}>{category === 'flight' ? '✈️' : '🛏️'}</Text>
-          <View style={styles.travelCardCopy}><Text style={styles.travelCardTitle}>{title}</Text><Text style={styles.travelCardHint}>{count ? `${count} 筆預約或票券` : '集中查看預約與憑證'}</Text></View>
-          <Text style={styles.travelCardChevron}>›</Text>
-        </Pressable>;
-      })}
-    </View>}
-    {tab === 'timeline' && <TimelinePanel key={refreshKey} convenienceContent={convenienceContent} trip={trip} day={day} days={days} items={data.items} visibleItems={visibleItems} themeMode={themeMode} layout={layout} insets={insets} isMapOpen={isMapOpen} isMapLoading={isMapLoading} isDayTransitioning={isDayTransitioning} focusedItemId={focusedItemId} vouchers={data.vouchers} timelineScrollRef={timelineScrollRef} onDayChange={handleDayChange} onToggleMap={toggleMap} onMapMarkerPress={handleMapMarkerPress} onFocusedVoucher={setPreviewVoucher} onSwitchToBackupPlan={handleSwitchToBackupPlan} onEdit={(item) => { setEditingItem(item); setInsertPosition(null); setItemModal(true); }} onDelete={deleteItem} onUpdateImage={updateItemImage} onReorder={data.reorderItems} onMoveToDay={moveItemToDay} onShiftSubsequent={data.shiftSchedule} onApplyRouteOptimization={applyRouteOptimization} onAddAtPosition={(position) => { setEditingItem(null); setInsertPosition(position); setItemModal(true); }} onAdd={() => { setEditingItem(null); setInsertPosition(null); setItemModal(true); }} onImport={() => { setImportAction('import'); setImportVisible(true); }} onClearAll={() => { setImportAction('clear'); setImportVisible(true); }} />}
+    {tab === 'timeline' && <TimelinePanel key={refreshKey} convenienceContent={convenienceContent} trip={trip} day={day} days={days} items={data.items} visibleItems={visibleItems} themeMode={themeMode} layout={layout} insets={insets} isMapOpen={isMapOpen} isMapLoading={isMapLoading} isDayTransitioning={isDayTransitioning} focusedItemId={focusedItemId} vouchers={data.vouchers} timelineScrollRef={timelineScrollRef} onDayChange={handleDayChange} onToggleMap={toggleMap} onMapMarkerPress={handleMapMarkerPress} onFocusedVoucher={setPreviewVoucher} onOpenVouchers={() => setTab('documents')} onSwitchToBackupPlan={handleSwitchToBackupPlan} onEdit={(item) => { setEditingItem(item); setInsertPosition(null); setItemModal(true); }} onDelete={deleteItem} onUpdateImage={updateItemImage} onReorder={data.reorderItems} onMoveToDay={moveItemToDay} onShiftSubsequent={data.shiftSchedule} onApplyRouteOptimization={applyRouteOptimization} onAddAtPosition={(position) => { setEditingItem(null); setInsertPosition(position); setItemModal(true); }} onAdd={() => { setEditingItem(null); setInsertPosition(null); setItemModal(true); }} onImport={() => { setImportAction('import'); setImportVisible(true); }} onClearAll={() => { setImportAction('clear'); setImportVisible(true); }} />}
     {tab === 'expenses' && <ExpensesPanel focusedExpenseId={focusedExpenseId} focusRequest={expenseFocusRequest} tripId={tripId!} userId={data.userId} themeMode={themeMode} expenses={data.expenses} members={data.members} rates={data.rateSnapshot.rates} rateLabel={`匯率來源：${data.rateSnapshot.source}${data.rateSnapshot.updatedAt ? ` · ${new Date(data.rateSnapshot.updatedAt).toLocaleString()}` : ''}`} onEdit={(expense) => { setEditingExpense(expense); setExpenseModal(true); }} onDelete={deleteExpense} onExpenseSettled={data.reload} onAdd={() => { setEditingExpense(null); setExpenseModal(true); }} />}
     {tab === 'packing' && <View style={styles.panelContainer}><ScrollView style={styles.panelScroll} contentContainerStyle={styles.panelScrollContent}><PackingPanel themeMode={themeMode} tripId={tripId!} userId={data.userId} members={data.members} destination={trip.destination} tripStartDate={trip.start_date} items={data.items} refreshToken={data.packingRevision} /></ScrollView></View>}
     {tab === 'documents' && <View style={styles.panelContainer}><Pressable accessibilityRole="button" onPress={() => setTab('timeline')} style={styles.backToTimeline}><Text style={styles.backToTimelineText}>‹  回每日行程</Text></Pressable><VouchersPanel timezone={trip.timezone} initialVouchers={data.vouchers} themeMode={themeMode} tripId={tripId!} userId={data.userId} items={data.items} onChanged={data.reload} /></View>}
@@ -413,13 +401,6 @@ export default function TripDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  travelCards: { flexDirection: 'row', gap: 10, marginBottom: 8 },
-  travelCard: { flex: 1, minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
-  travelCardIcon: { fontSize: 21 },
-  travelCardCopy: { flex: 1, minWidth: 0 },
-  travelCardTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 13, fontWeight: '800' },
-  travelCardHint: { color: EDITORIAL_COLORS.taupe, fontSize: 10, marginTop: 3 },
-  travelCardChevron: { color: EDITORIAL_COLORS.taupe, fontSize: 22 },
   backToTimeline: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 10, marginBottom: 4 },
   backToTimelineText: { color: EDITORIAL_COLORS.terracotta, fontWeight: '800' },
   addSpot: { position: 'absolute', zIndex: 1000, minHeight: 44, justifyContent: 'center', borderRadius: 12 },

@@ -7,13 +7,13 @@ import { EDITORIAL_COLORS } from '@/lib/theme';
 
 export type AppDestination = 'home' | 'trip' | 'guide' | 'shopping' | 'journal' | 'preparation' | 'more';
 const DESTINATIONS = [
-  { key: 'home', label: '\u9996\u9801', ios: 'house', material: 'home', route: '/' },
-  { key: 'trip', label: '\u884c\u7a0b', ios: 'calendar', material: 'calendar_month', route: '/trips/[id]' },
-  { key: 'guide', label: '\u653b\u7565', ios: 'book.closed', material: 'menu_book', route: '/guide' },
-  { key: 'shopping', label: '\u8cfc\u7269', ios: 'bag', material: 'shopping_bag', route: '/shopping' },
-  { key: 'journal', label: '\u8a18\u5e33', ios: 'wallet.pass', material: 'account_balance_wallet', route: '/journal' },
-  { key: 'preparation', label: '\u6e96\u5099', ios: 'checklist', material: 'checklist', route: '/preparation' },
-  { key: 'more', label: '\u66f4\u591a', ios: 'ellipsis', material: 'more_horiz', route: '/more' },
+  { key: 'home', label: '首頁', ios: 'house', material: 'home', route: '/' },
+  { key: 'trip', label: '行程', ios: 'calendar', material: 'calendar_month', route: '/trips/[id]' },
+  { key: 'guide', label: '攻略', ios: 'book.closed', material: 'menu_book', route: '/guide' },
+  { key: 'shopping', label: '購物', ios: 'bag', material: 'shopping_bag', route: '/shopping' },
+  { key: 'journal', label: '記帳', ios: 'wallet.pass', material: 'account_balance_wallet', route: '/journal' },
+  { key: 'preparation', label: '準備', ios: 'checklist', material: 'checklist', route: '/preparation' },
+  { key: 'more', label: '更多', ios: 'ellipsis', material: 'more_horiz', route: '/more' },
 ] as const;
 
 export function AppBottomNavigation({ active, tripId }: { active: AppDestination; tripId?: string | null }) {
@@ -31,7 +31,7 @@ export function AppBottomNavigation({ active, tripId }: { active: AppDestination
     router.navigate({ pathname: destination.route as '/guide' | '/shopping' | '/journal' | '/preparation', params: tripId ? { tripId } : {} });
   }
   return <View style={[styles.position, { bottom: Math.max(insets.bottom, 8) + 7 }]}>
-    <View accessibilityRole="tablist" accessibilityLabel="\u4e3b\u8981\u5c0e\u89bd" style={styles.bar}>
+    <View accessibilityRole="tablist" accessibilityLabel="主要導覽" style={styles.bar}>
       {DESTINATIONS.map((destination) => {
         const selected = destination.key === active;
         return <Pressable key={destination.key} accessibilityRole="tab" accessibilityLabel={destination.label} accessibilityState={{ selected }} onPress={() => navigate(destination)} style={({ pressed }) => [styles.tab, selected && styles.selectedTab, pressed && styles.pressed]}>

@@ -4,6 +4,7 @@ import { buildTripPayload } from './trip-validation';
 import { normalizeTimezone } from './timezone';
 import { createLocalId, enqueueOfflineMutation, patchOfflineSnapshot, resolveOfflineScope, shouldQueueOffline, type OfflineApiOptions } from './offline-data';
 import { offlineStore } from './offline-store';
+import { decodeDisplayText } from './display-text';
 
 export type Trip = { id: string; title: string; destination: string; start_date: string; end_date: string; invite_code: string; created_by: string; default_departure_time: string | null; timezone: string };
 export type TripUpdateInput = Partial<Pick<Trip, 'title' | 'destination' | 'start_date' | 'end_date' | 'default_departure_time' | 'timezone'>>;
@@ -19,7 +20,13 @@ export type TripMemberWithProfile = TripMember & {
 export type TripWithMembers = { trip: Trip; members: TripMemberWithProfile[] };
 
 function normalizeTrip(row: unknown): Trip {
-  return { ...(row as Trip), timezone: normalizeTimezone((row as Partial<Trip>)?.timezone) };
+  const trip = row as Partial<Trip>;
+  return {
+    ...(trip as Trip),
+    title: decodeDisplayText(trip?.title),
+    destination: decodeDisplayText(trip?.destination),
+    timezone: normalizeTimezone(trip?.timezone),
+  };
 }
 
 async function currentUserId(): Promise<string | null> {

@@ -28,6 +28,7 @@ import { NextStopMode } from './NextStopMode';
 import { TimelineTools } from './TimelineTools';
 import { TripAddButton } from './TripAddButton';
 import { getTripJournalPalette } from '@/lib/trip-journal';
+import { TripTravelInfoCards } from './TripTravelInfoCards';
 
 type Layout = ReturnType<typeof getTripDetailLayout>;
 type Props = {
@@ -49,6 +50,7 @@ type Props = {
   onToggleMap: () => void;
   onMapMarkerPress: (itemId: string) => void;
   onFocusedVoucher: (voucher: Voucher) => void;
+  onOpenVouchers: () => void;
   onSwitchToBackupPlan?: (primaryItemId: string, backupItemId: string) => void | Promise<void>;
   onEdit: (item: ItineraryItem) => void;
   onDelete: (item: ItineraryItem) => Promise<void>;
@@ -66,7 +68,7 @@ type Props = {
 
 type OptimizationPreview = { result: RouteOptimizationResult<ItineraryItem> };
 
-export function TimelinePanel({ trip, day, days, items, visibleItems, themeMode, layout, insets, isMapOpen, isMapLoading, isDayTransitioning, focusedItemId, vouchers, timelineScrollRef, onDayChange, onToggleMap, onMapMarkerPress, onFocusedVoucher, onSwitchToBackupPlan, onEdit, onDelete, onUpdateImage, onReorder, onMoveToDay, onShiftSubsequent, onApplyRouteOptimization, onAddAtPosition, onAdd, onImport, onClearAll, convenienceContent }: Props) {
+export function TimelinePanel({ trip, day, days, items, visibleItems, themeMode, layout, insets, isMapOpen, isMapLoading, isDayTransitioning, focusedItemId, vouchers, timelineScrollRef, onDayChange, onToggleMap, onMapMarkerPress, onFocusedVoucher, onOpenVouchers, onSwitchToBackupPlan, onEdit, onDelete, onUpdateImage, onReorder, onMoveToDay, onShiftSubsequent, onApplyRouteOptimization, onAddAtPosition, onAdd, onImport, onClearAll, convenienceContent }: Props) {
   const theme = getThemeForMode(themeMode, useColorScheme());
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [optimizationPreview, setOptimizationPreview] = useState<OptimizationPreview | null>(null);
@@ -189,6 +191,7 @@ export function TimelinePanel({ trip, day, days, items, visibleItems, themeMode,
     <Pressable style={[styles.mapToggle, { alignSelf: 'flex-start', width: 'auto', minHeight: 38, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14, marginVertical: 8 }]} onPress={toggleMap} accessibilityRole="button" accessibilityState={{ expanded: isMapOpen }}><Text numberOfLines={1} style={styles.mapToggleText}>{isMapOpen ? '🗺️ 隱藏地圖' : '🗺️ 查看地圖路線'}</Text></Pressable>
     </TimelineTools>
     {isMapOpen && <View style={[styles.mapPane, { height: Math.min(layout.mapMinHeight, 220), maxHeight: 220 }]}>{isMapLoading ? <SkeletonCard variant="map" /> : <TripMap items={items} day={day} onMarkerPress={onMapMarkerPress} />}</View>}
+    <TripTravelInfoCards vouchers={vouchers} onOpenVoucher={onFocusedVoucher} onOpenAll={onOpenVouchers} />
     {layout.compact ? <TripAddButton compact onPress={onAdd} textColor={theme.isDark ? theme.colors.background : '#ffffff'} style={[styles.mobileFab, { backgroundColor: getTripJournalPalette(theme).accent }]} /> : null}
     <TimelineViewport width={width} height={height}>
       {isDayTransitioning ? <View style={styles.skeletonStack}><SkeletonCard /><SkeletonCard /></View> : <ItineraryTimeline items={visibleItems} tripId={trip.id} themeMode={themeMode} focusedItemId={focusedItemId} vouchers={vouchers} onPreviewVoucher={onFocusedVoucher} scheduleContext={scheduleContext} onEdit={onEdit} onDelete={onDelete} onUpdateImage={onUpdateImage} onReorder={onReorder} availableDays={days} onMoveToDay={onMoveToDay} onShiftSubsequent={onShiftSubsequent} onInsertAtPosition={onAddAtPosition} />}

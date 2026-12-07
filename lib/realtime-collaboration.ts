@@ -25,6 +25,8 @@ export type RealtimeClientLike = {
   removeChannel: (channel: RealtimeChannelLike) => unknown;
 };
 
+let tripRealtimeSubscriptionSequence = 0;
+
 function timestamp(value: unknown): number | null {
   if (typeof value !== 'string' || !value.trim()) return null;
   const parsed = Date.parse(value);
@@ -59,7 +61,9 @@ export function applyRealtimeChange<T extends { id: string; updated_at?: string 
 /** Subscribe to all trip-scoped tables and return an idempotent cleanup function. */
 export function subscribeToTripRealtime(client: RealtimeClientLike, tripId: string, onChange: (change: RealtimeChange) => void): () => void {
   if (!tripId.trim()) return () => undefined;
-  const channel = client.channel(`trip-realtime:${tripId}`);
+  // A route can stay mounted while another module opens the same trip.
+  // Supabase reuses channels by topic, and rejects .on() after subscribe().
+  const channel = client.channel(`trip-realtime:${tripId}:${++tripRealtimeSubscriptionSequence}`);
   for (const table of REALTIME_TRIP_TABLES) {
     channel.on('postgres_changes', {
       event: '*',
