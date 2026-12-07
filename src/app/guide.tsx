@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TripModuleLayout, type TripModuleContext } from '@/components/TripModuleLayout';
 import { EDITORIAL_COLORS } from '@/lib/theme';
 import { createTripPlace, scheduleTripPlace, type TripPlace } from '@/lib/trip-places-api';
-import { searchDynamicRecommendationsPage, searchGlobalPlaces, type GlobalPlaceSearchResult, type RecommendationThemeId } from '@/lib/global-recommendations';
+import { filterGlobalRecommendationsByDestination, searchDynamicRecommendationsPage, searchGlobalPlaces, type GlobalPlaceSearchResult, type RecommendationThemeId } from '@/lib/global-recommendations';
 import { getSpotImageUrl } from '@/lib/spot-image';
 
 type GuideCategory = '景點' | '美食' | '逛街' | '交通' | '收藏';
@@ -12,6 +12,9 @@ const GUIDE_CATEGORIES: GuideCategory[] = ['景點', '美食', '逛街', '交通
 const GUIDE_FILTERS: GuideFilter[] = ['全部', '自然', '文化歷史', '城市景觀', '休閒'];
 const CATEGORY_THEME: Record<Exclude<GuideCategory, '收藏'>, RecommendationThemeId> = {
   景點: 'must-see', 美食: 'food', 逛街: 'indoor', 交通: 'free-time',
+};
+const CATEGORY_SEARCH_HINT: Record<Exclude<GuideCategory, '收藏'>, string> = {
+  景點: '景點 旅遊地標', 美食: '餐廳 美食', 逛街: '購物 商店', 交通: '交通 車站',
 };
 
 function categoryForPlace(place: GlobalPlaceSearchResult): string {
@@ -42,26 +45,48 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [manualTitle, setManualTitle] = useState('');
   const [message, setMessage] = useState('');
+  const searchRequestId = useRef(0);
   const savedPlaces = useMemo(() => context.data.places.filter((place) => place.status === 'saved'), [context.data.places]);
 
   useEffect(() => {
+    const requestId = ++searchRequestId.current;
     if (category === '收藏') { setResults([]); return; }
-    let current = true;
     setSearching(true);
     void searchDynamicRecommendationsPage(context.trip.destination || '日本', CATEGORY_THEME[category])
-      .then((page) => { if (current) setResults(page.results); })
-      .catch((error: unknown) => { if (current) setMessage(error instanceof Error ? error.message : '推薦暫時無法載入。'); })
-      .finally(() => { if (current) setSearching(false); });
-    return () => { current = false; };
+      .then((page) => { if (requestId === searchRequestId.current) setResults(page.results); })
+      .catch((error: unknown) => { if (requestId === searchRequestId.current) setMessage(error instanceof Error ? error.message : '推薦暫時無法載入。'); })
+      .finally(() => { if (requestId === searchRequestId.current) setSearching(false); });
   }, [category, context.trip.destination]);
 
   async function search() {
     const value = query.trim();
     if (value.length < 2) return;
+    const requestId = ++searchRequestId.current;
+    const destination = context.trip.destination?.trim() ?? '';
+    const queryIncludesDestination = destination && value.toLocaleLowerCase().includes(destination.toLocaleLowerCase());
+    const locationQuery = destination && !queryIncludesDestination ? `${value} ${destination}` : value;
+    const categoryHint = category === '收藏' ? '' : CATEGORY_SEARCH_HINT[category];
+    const searchQuery = `${locationQuery} ${categoryHint}`.trim();
     setSearching(true); setMessage('');
-    try { setResults(await searchGlobalPlaces(value)); }
-    catch (error) { setResults([]); setMessage(error instanceof Error ? error.message : '搜尋失敗，請稍後再試。'); }
-    finally { setSearching(false); }
+    try {
+      const places = await searchGlobalPlaces(searchQuery);
+      const inDestination = filterGlobalRecommendationsByDestination(places, destination);
+      const seen = new Set<string>();
+      const unique = inDestination.filter((place) => {
+        const identity = `${place.title.trim().toLocaleLowerCase()}|${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`;
+        if (seen.has(identity)) return false;
+        seen.add(identity);
+        return true;
+      });
+      if (requestId === searchRequestId.current) setResults(unique);
+    }
+    catch (error) {
+      if (requestId === searchRequestId.current) {
+        setResults([]);
+        setMessage(error instanceof Error ? error.message : '搜尋失敗，請稍後再試。');
+      }
+    }
+    finally { if (requestId === searchRequestId.current) setSearching(false); }
   }
 
   async function savePlace(place: GlobalPlaceSearchResult) {
