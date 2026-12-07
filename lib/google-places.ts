@@ -125,6 +125,7 @@ type GoogleTextSearchPayload = {
     displayName?: { text?: string };
     formattedAddress?: string;
     location?: { latitude?: number; longitude?: number };
+    types?: string[];
     photos?: GooglePlacePhotoPayload[];
   }>;
   nextPageToken?: string;
@@ -406,6 +407,7 @@ function mapTextSearchPlaces(payload: GoogleTextSearchPayload, apiKey?: string):
       displayName: sanitizePlaceAddress(place.formattedAddress) || title,
       latitude: Number.isFinite(latitude) ? latitude : Number.NaN,
       longitude: Number.isFinite(longitude) ? longitude : Number.NaN,
+      ...(place.types?.length ? { types: place.types } : {}),
       ...(photoReference ? { photoReference } : {}),
       ...(imageUrl ? { imageUrl } : {}),
     }];
@@ -434,7 +436,7 @@ export async function searchGooglePlacesTextPage(query: string, apiKey?: string,
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': key,
       'Accept-Language': 'zh-TW,zh;q=0.9',
-      'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.photos,nextPageToken',
+      'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.photos,nextPageToken',
     },
     body: JSON.stringify(requestBody),
   });

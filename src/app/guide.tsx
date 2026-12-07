@@ -4,7 +4,6 @@ import { TripModuleLayout, type TripModuleContext } from '@/components/TripModul
 import { EDITORIAL_COLORS } from '@/lib/theme';
 import { createTripPlace, scheduleTripPlace, type TripPlace } from '@/lib/trip-places-api';
 import { filterGlobalRecommendationsByDestination, searchDynamicRecommendationsPage, searchGlobalPlaces, type GlobalPlaceSearchResult, type RecommendationThemeId } from '@/lib/global-recommendations';
-import { getSpotImageUrl } from '@/lib/spot-image';
 
 type GuideCategory = '景點' | '美食' | '逛街' | '交通' | '收藏';
 type GuideFilter = '全部' | '自然' | '文化歷史' | '城市景觀' | '休閒';
@@ -23,6 +22,27 @@ function localizedGuideSearchQueries(query: string, destination: string): string
   if (/購物|商店|購物中心/.test(term)) return ['ショッピング Japan', 'shopping Japan'];
   if (/步道|健行|登山/.test(term)) return ['ハイキング Japan', 'hiking trail Japan'];
   return [];
+}
+
+const GUIDE_SEARCH_INTENTS = [
+  { pattern: /火鍋|鍋物/, terms: ['火鍋', '鍋料理', '鍋', 'しゃぶしゃぶ', 'すき焼き', 'sukiyaki', 'shabu', 'hot pot', 'hotpot', 'nabe'], types: /restaurant|food|cafe|meal/i },
+  { pattern: /燒烤|烤肉|燒肉|焼肉/, terms: ['燒烤', '烤肉', '燒肉', '焼肉', '焼き肉', 'やきにく', 'yakiniku', 'bbq', 'barbecue'], types: /restaurant|food|meal/i },
+  { pattern: /咖啡|咖啡廳/, terms: ['咖啡', '咖啡廳', 'カフェ', '喫茶店', 'coffee', 'cafe'], types: /cafe|coffee|restaurant|food/i },
+  { pattern: /購物|商店|購物中心/, terms: ['購物', '商店', '市場', 'ショッピング', '百貨店', 'shopping', 'store', 'mall', 'market'], types: /shopping|store|market|mall/i },
+  { pattern: /步道|健行|登山/, terms: ['步道', '健行', '登山', '遊歩道', 'ハイキング', 'トレイル', 'hiking', 'trail'], types: /park|trail|path|hiking|nature/i },
+];
+
+function matchesGuideSearchIntent(place: GlobalPlaceSearchResult, query: string): boolean {
+  const text = `${place.title} ${place.address} ${(place.types ?? []).join(' ')}`.toLocaleLowerCase();
+  const intent = GUIDE_SEARCH_INTENTS.find((candidate) => candidate.pattern.test(query));
+  if (intent) {
+    const typeMatches = (place.types ?? []).some((type) => intent.types.test(type));
+    const explicitlyWrongType = (place.types ?? []).some((type) => /university|museum|library|school|hospital/i.test(type));
+    if (explicitlyWrongType && !typeMatches) return false;
+    const nameMatches = intent.terms.some((term) => text.includes(term.toLocaleLowerCase()));
+    return nameMatches || (place.provider === 'google' && typeMatches);
+  }
+  return text.includes(query.trim().toLocaleLowerCase()) || place.provider === 'google';
 }
 
 function categoryForPlace(place: GlobalPlaceSearchResult): string {
@@ -80,7 +100,7 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
       const seen = new Set<string>();
       for (const searchQuery of searchQueries) {
         const places = await searchGlobalPlaces(searchQuery);
-        const inDestination = filterGlobalRecommendationsByDestination(places, destination);
+        const inDestination = filterGlobalRecommendationsByDestination(places, destination).filter((place) => matchesGuideSearchIntent(place, value));
         for (const place of inDestination) {
           const identity = `${place.title.trim().toLocaleLowerCase()}|${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`;
           if (seen.has(identity)) continue;
@@ -154,12 +174,12 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
 }
 
 function GuideCard({ place, busy, onSave, onSchedule }: { place: GlobalPlaceSearchResult; busy: boolean; onSave: () => void; onSchedule: () => void }) {
-  const image = place.imageUrl ?? place.photoUrl ?? getSpotImageUrl({ id: place.id, name: place.title, address: place.address, category: place.category });
+  const image = place.imageUrl ?? place.photoUrl ?? null;
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.title} ${place.address}`)}`;
   const guideUrl = `https://www.google.com/search?q=${encodeURIComponent(`${place.title} 官方網站 旅遊攻略`)}`;
   return <View style={styles.placeCard}>
     <View style={styles.placeTitleRow}><Text numberOfLines={2} style={styles.placeTitle}>{place.title}</Text><Pressable accessibilityRole="button" accessibilityLabel={`收藏${place.title}`} onPress={onSave} disabled={busy}><Text style={styles.bookmark}>♧</Text></Pressable></View>
-    <View style={styles.placeMain}><Image source={{ uri: image }} style={styles.placeImage} /><View style={styles.metrics}><Metric label="開放時間" value="待確認" /><Metric label="門票費用" value="待確認" /><Metric label="建議停留" value={place.estimatedDurationMinutes ? `${Math.round(place.estimatedDurationMinutes / 30) / 2} 小時` : '—'} /></View></View>
+    <View style={styles.placeMain}>{image ? <Image source={{ uri: image }} style={styles.placeImage} /> : <View style={[styles.placeImage, styles.noPhoto]}><Text style={styles.noPhotoIcon}>⌖</Text><Text style={styles.noPhotoText}>暫無照片</Text></View>}<View style={styles.metrics}><Metric label="開放時間" value="待確認" /><Metric label="門票費用" value="待確認" /><Metric label="建議停留" value={place.estimatedDurationMinutes ? `${Math.round(place.estimatedDurationMinutes / 30) / 2} 小時` : '—'} /></View></View>
     <Text numberOfLines={2} style={styles.address}>{place.address || '地址待補充'}</Text>
     <View style={styles.placeActions}><Pressable style={styles.cardAction} onPress={() => void Linking.openURL(mapUrl)}><Text style={styles.actionText}>⌖ 開啟地圖</Text></Pressable><Pressable style={styles.cardAction} onPress={() => void Linking.openURL(guideUrl)}><Text style={styles.actionText}>◎ 官方資訊</Text></Pressable><Pressable style={[styles.cardAction, styles.primaryCardAction]} onPress={onSchedule} disabled={busy}><Text style={styles.primaryText}>{busy ? '處理中…' : '＋ 排入行程'}</Text></Pressable></View>
   </View>;
@@ -200,6 +220,9 @@ const styles = StyleSheet.create({
   bookmark: { fontSize: 20, color: EDITORIAL_COLORS.charcoal, paddingHorizontal: 5 },
   placeMain: { flexDirection: 'row', gap: 8 },
   placeImage: { width: 78, minHeight: 90, borderRadius: 11, backgroundColor: EDITORIAL_COLORS.sand },
+  noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 3 },
+  noPhotoIcon: { color: EDITORIAL_COLORS.taupe, fontSize: 22 },
+  noPhotoText: { color: EDITORIAL_COLORS.taupe, fontSize: 9 },
   metrics: { flex: 1, flexDirection: 'row', borderRadius: 11, backgroundColor: EDITORIAL_COLORS.oat, overflow: 'hidden' },
   metric: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 2, borderRightWidth: 1, borderRightColor: EDITORIAL_COLORS.line },
   metricValue: { color: EDITORIAL_COLORS.charcoal, fontSize: 11, fontWeight: '800', textAlign: 'center' },

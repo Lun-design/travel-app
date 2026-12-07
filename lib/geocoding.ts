@@ -31,6 +31,8 @@ type NominatimResult = {
   name?: string;
   lat: string;
   lon: string;
+  category?: string;
+  type?: string;
   extratags?: { opening_hours?: string };
   osm_type?: string;
   osm_id?: number | string;
@@ -125,6 +127,9 @@ export function parseNominatimResults(results: NominatimResult[]): GeocodingResu
       displayName: result.display_name,
       latitude: Number(result.lat),
       longitude: Number(result.lon),
+      ...([result.category, result.type].filter((value): value is string => Boolean(value)).length
+        ? { types: [result.category, result.type].filter((value): value is string => Boolean(value)) }
+        : {}),
       ...(openingHours ? { openingHours } : {}),
       ...(osmType ? { osmType } : {}),
       ...(Number.isInteger(Number(result.osm_id)) ? { osmId: Number(result.osm_id) } : {}),
