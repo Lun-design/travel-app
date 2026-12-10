@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { EDITORIAL_COLORS } from '@/lib/theme';
 import { supabase } from '@/lib/supabase';
 import { subscribeToTripRealtime, type RealtimeClientLike } from '@/lib/realtime-collaboration';
@@ -119,22 +119,26 @@ function Field({ label, placeholder, value, onChangeText, multiline = false }: {
 }
 
 function FlightCard({ booking, onEdit, onDelete }: { booking: TravelBooking; onEdit: () => void; onDelete: () => void }) {
+  const { width } = useWindowDimensions();
+  const compact = width < 480;
   const details = booking.details as FlightBookingDetails;
   return <View style={styles.bookingCard}>
     <View style={styles.bookingHeader}><View style={styles.bookingIcon}><Text style={styles.bookingIconText}>✈</Text></View><View style={styles.bookingHeading}><Text style={styles.bookingTitle}>{booking.title}</Text><Text style={styles.bookingDate}>{details.leg === 'return' ? '回程' : details.leg === 'transfer' ? '中途航段' : '去程'}　{dateText(details.departureAt) || '日期待補'}</Text></View><View style={styles.headerActions}><Pressable onPress={onEdit} style={styles.smallAction}><Text style={styles.actionText}>編輯</Text></Pressable><Pressable onPress={onDelete} style={styles.smallAction}><Text style={styles.deleteText}>刪除</Text></Pressable></View></View>
-    <View style={styles.route}><View style={styles.airport}><Text style={styles.code}>{details.originCode || '—'}</Text><Text style={styles.airportName}>{details.originName || '出發機場待補'}</Text><Text style={styles.time}>{dateText(details.departureAt).split(' ').pop() || '—'}</Text></View><View style={styles.routeMiddle}><Text numberOfLines={1} style={styles.airline}>{details.airline || '航空公司待補'}</Text><Text style={styles.routeLine}>———— ✈ ————</Text><Text style={styles.flightNo}>{details.flightNumber || '航班號碼待補'}</Text><Text style={styles.duration}>{booking.reservation_number ? `預約編號 ${booking.reservation_number}` : '預約編號待補'}</Text></View><View style={styles.airport}><Text style={styles.code}>{details.destinationCode || '—'}</Text><Text style={styles.airportName}>{details.destinationName || '抵達機場待補'}</Text><Text style={styles.time}>{dateText(details.arrivalAt).split(' ').pop() || '—'}</Text></View></View>
+    <View style={[styles.route, compact && styles.routeCompact]}><View style={styles.airport}><Text style={[styles.code, compact && styles.codeCompact]}>{details.originCode || '—'}</Text><Text numberOfLines={2} style={styles.airportName}>{details.originName || '出發機場待補'}</Text><Text style={[styles.time, compact && styles.timeCompact]}>{dateText(details.departureAt).split(' ').pop() || '—'}</Text></View><View style={styles.routeMiddle}><Text numberOfLines={1} style={styles.airline}>{details.airline || '航空公司待補'}</Text><Text style={styles.routeLine}>———— ✈ ————</Text><Text style={styles.flightNo}>{details.flightNumber || '航班號碼待補'}</Text><Text numberOfLines={1} style={styles.duration}>{booking.reservation_number ? `預約編號 ${booking.reservation_number}` : '預約編號待補'}</Text></View><View style={styles.airport}><Text style={[styles.code, compact && styles.codeCompact]}>{details.destinationCode || '—'}</Text><Text numberOfLines={2} style={styles.airportName}>{details.destinationName || '抵達機場待補'}</Text><Text style={[styles.time, compact && styles.timeCompact]}>{dateText(details.arrivalAt).split(' ').pop() || '—'}</Text></View></View>
     <View style={styles.bookingFooter}><Text style={styles.footerItem}>行李　{details.checkedBaggage || '待確認'}</Text><Text style={styles.footerItem}>手提　{details.carryOnBaggage || '待確認'}</Text><Text style={styles.footerItem}>座位　{details.seat || '待確認'}</Text></View>
     {booking.notes ? <Text style={styles.bookingNotes}>{booking.notes}</Text> : null}
   </View>;
 }
 
 function HotelCard({ booking, onEdit, onDelete }: { booking: TravelBooking; onEdit: () => void; onDelete: () => void }) {
+  const { width } = useWindowDimensions();
+  const compact = width < 480;
   const details = booking.details as HotelBookingDetails;
   const nights = details.checkInAt && details.checkOutAt ? Math.max(0, Math.round((new Date(details.checkOutAt).getTime() - new Date(details.checkInAt).getTime()) / 86400000)) : null;
   return <View style={styles.bookingCard}>
     <View style={styles.bookingHeader}><View style={styles.bookingIcon}><Text style={styles.bookingIconText}>▰</Text></View><View style={styles.bookingHeading}><Text style={styles.bookingTitle}>{booking.title}</Text><Text style={styles.bookingDate}>{booking.reservation_number ? `預約編號 ${booking.reservation_number}` : '住宿預約'}</Text></View><View style={styles.headerActions}><Pressable onPress={onEdit} style={styles.smallAction}><Text style={styles.actionText}>編輯</Text></Pressable><Pressable onPress={onDelete} style={styles.smallAction}><Text style={styles.deleteText}>刪除</Text></Pressable></View></View>
     <Text style={styles.address}>{details.address || '住宿地址待補'}</Text>
-    <View style={styles.stayDates}><View><Text style={styles.dateLabel}>入住</Text><Text style={styles.stayDate}>{dateText(details.checkInAt) || '待確認'}</Text></View><View style={styles.nights}><Text style={styles.nightIcon}>☾</Text><Text style={styles.nightText}>{nights === null ? '住宿期間' : `${nights} 晚`}</Text></View><View><Text style={styles.dateLabel}>退房</Text><Text style={styles.stayDate}>{dateText(details.checkOutAt) || '待確認'}</Text></View></View>
+    <View style={[styles.stayDates, compact && styles.stayDatesCompact]}><View><Text style={styles.dateLabel}>入住</Text><Text style={[styles.stayDate, compact && styles.stayDateCompact]}>{dateText(details.checkInAt) || '待確認'}</Text></View><View style={styles.nights}><Text style={styles.nightIcon}>☾</Text><Text style={styles.nightText}>{nights === null ? '住宿期間' : `${nights} 晚`}</Text></View><View><Text style={styles.dateLabel}>退房</Text><Text style={[styles.stayDate, compact && styles.stayDateCompact]}>{dateText(details.checkOutAt) || '待確認'}</Text></View></View>
     {booking.notes ? <Text style={styles.bookingNotes}>{booking.notes}</Text> : null}
   </View>;
 }
@@ -168,10 +172,13 @@ const styles = StyleSheet.create({
   actionText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
   deleteText: { color: EDITORIAL_COLORS.dangerText, fontSize: 12, fontWeight: '800' },
   route: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 },
+  routeCompact: { gap: 2 },
   airport: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   code: { color: EDITORIAL_COLORS.charcoal, fontSize: 32, fontWeight: '900', letterSpacing: 1 },
+  codeCompact: { fontSize: 25 },
   airportName: { color: EDITORIAL_COLORS.taupe, textAlign: 'center', fontSize: 11, minHeight: 28 },
   time: { color: EDITORIAL_COLORS.charcoal, fontSize: 21, fontWeight: '900' },
+  timeCompact: { fontSize: 17 },
   routeMiddle: { flex: 1.1, minWidth: 0, alignItems: 'center', gap: 4 },
   airline: { color: EDITORIAL_COLORS.taupe, maxWidth: '100%', fontSize: 12, fontWeight: '700' },
   routeLine: { color: EDITORIAL_COLORS.taupe, fontSize: 12 },
@@ -181,8 +188,10 @@ const styles = StyleSheet.create({
   footerItem: { color: EDITORIAL_COLORS.charcoal, fontSize: 12, fontWeight: '800' },
   address: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '700' },
   stayDates: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 4 },
+  stayDatesCompact: { gap: 4 },
   dateLabel: { color: EDITORIAL_COLORS.taupe, fontSize: 11 },
   stayDate: { color: EDITORIAL_COLORS.charcoal, fontSize: 16, fontWeight: '900', marginTop: 4 },
+  stayDateCompact: { fontSize: 13 },
   nights: { alignItems: 'center' },
   nightIcon: { color: EDITORIAL_COLORS.taupe, fontSize: 22 },
   nightText: { color: EDITORIAL_COLORS.taupe, fontSize: 11 },

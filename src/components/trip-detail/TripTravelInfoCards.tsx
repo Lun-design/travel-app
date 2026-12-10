@@ -3,67 +3,84 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Voucher } from '@/lib/vouchers';
 import { getVoucherCategoryLabel } from '@/lib/voucher-categories';
 import { EDITORIAL_COLORS } from '@/lib/theme';
-import { listTravelBookings } from '@/lib/travel-bookings-api';
+import { listTravelBookings, type TravelBooking, type FlightBookingDetails, type HotelBookingDetails } from '@/lib/travel-bookings-api';
 
 type Props = { tripId: string; vouchers: Voucher[]; onOpenAll: () => void };
+const formatDate = (value?: string) => value ? value.replace('T', ' ').slice(0, 16) : '';
+const formatDay = (value?: string) => value ? value.slice(5, 10).replace('-', '/') : '';
+const formatTime = (value?: string) => value ? value.replace('T', ' ').slice(11, 16) : '';
 
 export function TripTravelInfoCards({ tripId, vouchers, onOpenAll }: Props) {
-  const [bookingCounts, setBookingCounts] = useState({ flight: 0, hotel: 0 });
+  const [bookings, setBookings] = useState<TravelBooking[]>([]);
   useEffect(() => {
     let cancelled = false;
-    void listTravelBookings(tripId).then((bookings) => {
-      if (cancelled) return;
-      setBookingCounts({ flight: bookings.filter((booking) => booking.kind === 'flight').length, hotel: bookings.filter((booking) => booking.kind === 'hotel').length });
-    }).catch(() => undefined);
+    void listTravelBookings(tripId).then((next) => { if (!cancelled) setBookings(next); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [tripId]);
-  const counts = vouchers.reduce((result, voucher) => {
+
+  const flights = bookings.filter((booking) => booking.kind === 'flight');
+  const hotels = bookings.filter((booking) => booking.kind === 'hotel');
+  const referenceCount = vouchers.filter((voucher) => {
     const category = getVoucherCategoryLabel(voucher.category, voucher.title).value;
-    if (category === 'flight' || category === 'hotel') result[category] += 1;
-    else result.reference += 1;
-    return result;
-  }, { flight: 0, hotel: 0, reference: 0 });
-  counts.flight += bookingCounts.flight;
-  counts.hotel += bookingCounts.hotel;
+    return category !== 'flight' && category !== 'hotel';
+  }).length;
+  const flightCount = flights.length + vouchers.filter((voucher) => getVoucherCategoryLabel(voucher.category, voucher.title).value === 'flight').length;
+  const hotelCount = hotels.length + vouchers.filter((voucher) => getVoucherCategoryLabel(voucher.category, voucher.title).value === 'hotel').length;
+  const flight = flights[0];
+  const hotel = hotels[0];
+  const flightDetails = flight?.details as FlightBookingDetails | undefined;
+  const hotelDetails = hotel?.details as HotelBookingDetails | undefined;
 
   return <View style={styles.container}>
     <View style={styles.heading}>
-      <Text style={styles.title}>預約與參考資料</Text>
+      <View><Text style={styles.eyebrow}>TRIP ESSENTIALS</Text><Text style={styles.title}>旅程資訊</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel="管理預約與參考資料" onPress={onOpenAll} style={styles.manageButton}>
-        <Text style={styles.manageText}>查看全部　›</Text>
+        <Text style={styles.manageText}>參考資料 {referenceCount}　›</Text>
       </Pressable>
     </View>
-    <View style={styles.shortcuts}>
-      <Shortcut icon="✈" title="航班" count={counts.flight} onPress={onOpenAll} />
-      <Shortcut icon="▰" title="住宿" count={counts.hotel} onPress={onOpenAll} />
-      <Shortcut icon="▤" title="參考資料" count={counts.reference} onPress={onOpenAll} />
+    <View style={styles.rows}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`航班資訊，${flightCount} 筆，開啟管理`} onPress={onOpenAll} style={styles.infoRow}>
+        <View style={styles.iconBox}><Text style={styles.icon}>✈</Text></View>
+        <View style={styles.rowCopy}>
+          <View style={styles.rowHeading}><Text style={styles.rowTitle}>航班資訊</Text><Text style={styles.count}>{flightCount} 筆</Text></View>
+          {flight ? <>
+            <Text numberOfLines={1} style={styles.route}>{flightDetails?.originCode || '出發地'}　→　{flightDetails?.destinationCode || '目的地'}{flightDetails?.departureAt ? `　${formatTime(flightDetails.departureAt)}` : ''}{flightDetails?.arrivalAt ? ` → ${formatTime(flightDetails.arrivalAt)}` : ''}</Text>
+            <Text numberOfLines={1} style={styles.meta}>{flight.title}{flightDetails?.departureAt ? `　·　${formatDay(flightDetails.departureAt)}` : ''}{flightDetails?.airline ? `　·　${flightDetails.airline}` : ''}</Text>
+          </> : <Text style={styles.meta}>尚未新增航班</Text>}
+        </View>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`住宿資訊，${hotelCount} 筆，開啟管理`} onPress={onOpenAll} style={styles.infoRow}>
+        <View style={styles.iconBox}><Text style={styles.icon}>▰</Text></View>
+        <View style={styles.rowCopy}>
+          <View style={styles.rowHeading}><Text style={styles.rowTitle}>住宿資訊</Text><Text style={styles.count}>{hotelCount} 筆</Text></View>
+          {hotel ? <>
+            <Text numberOfLines={1} style={styles.route}>{hotel.title}</Text>
+            <Text numberOfLines={1} style={styles.meta}>{hotelDetails?.checkInAt ? `入住 ${formatDate(hotelDetails.checkInAt)}` : '入住日期待補'}{hotelDetails?.checkOutAt ? `　→　${formatDate(hotelDetails.checkOutAt)}` : ''}</Text>
+          </> : <Text style={styles.meta}>尚未新增住宿</Text>}
+        </View>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
     </View>
   </View>;
 }
 
-function Shortcut({ icon, title, count, onPress }: { icon: string; title: string; count: number; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${title}，${count} 筆，開啟預約資料`} onPress={onPress} style={styles.shortcut}>
-    <View style={styles.iconBox}><Text style={styles.icon}>{icon}</Text></View>
-    <View style={styles.shortcutCopy}>
-      <Text style={styles.shortcutTitle}>{title}</Text>
-      <Text style={styles.count}>{count} 筆</Text>
-    </View>
-    <Text style={styles.chevron}>›</Text>
-  </Pressable>;
-}
-
 const styles = StyleSheet.create({
-  container: { marginTop: 8, marginBottom: 10, padding: 12, borderRadius: 16, backgroundColor: EDITORIAL_COLORS.paper, borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 },
-  title: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '900' },
-  manageButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 },
+  container: { marginTop: 8, marginBottom: 10, padding: 13, borderRadius: 17, backgroundColor: EDITORIAL_COLORS.paper, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, gap: 9 },
+  heading: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  eyebrow: { color: EDITORIAL_COLORS.taupe, fontSize: 9, letterSpacing: 1.2, fontWeight: '800' },
+  title: { color: EDITORIAL_COLORS.charcoal, fontSize: 17, fontWeight: '900', marginTop: 2 },
+  manageButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 3 },
   manageText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
-  shortcuts: { flexDirection: 'row', gap: 7 },
-  shortcut: { flex: 1, minWidth: 0, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, borderRadius: 12, backgroundColor: EDITORIAL_COLORS.sand },
-  iconBox: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: EDITORIAL_COLORS.paper },
-  icon: { color: EDITORIAL_COLORS.charcoal, fontSize: 16 },
-  shortcutCopy: { flex: 1, minWidth: 0 },
-  shortcutTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 12, fontWeight: '800' },
-  count: { color: EDITORIAL_COLORS.taupe, fontSize: 10, marginTop: 1 },
-  chevron: { color: EDITORIAL_COLORS.taupe, fontSize: 18 },
+  rows: { gap: 7 },
+  infoRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 9, padding: 8, borderRadius: 13, backgroundColor: EDITORIAL_COLORS.sand },
+  iconBox: { width: 34, height: 34, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: EDITORIAL_COLORS.paper },
+  icon: { color: EDITORIAL_COLORS.charcoal, fontSize: 18 },
+  rowCopy: { flex: 1, minWidth: 0, gap: 2 },
+  rowHeading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  rowTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 13, fontWeight: '900' },
+  count: { color: EDITORIAL_COLORS.taupe, fontSize: 10, fontWeight: '700' },
+  route: { color: EDITORIAL_COLORS.charcoal, fontSize: 13, fontWeight: '800' },
+  meta: { color: EDITORIAL_COLORS.taupe, fontSize: 10 },
+  chevron: { color: EDITORIAL_COLORS.taupe, fontSize: 21, paddingHorizontal: 2 },
 });

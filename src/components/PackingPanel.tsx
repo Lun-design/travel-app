@@ -39,6 +39,7 @@ export function PackingPanel({ tripId, userId = 'anonymous', members, destinatio
   const [mutatingItemId, setMutatingItemId] = useState<string | null>(null);
   const [assignmentItem, setAssignmentItem] = useState<PackingItem | null>(null);
   const [celebrateVisible, setCelebrateVisible] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const autoRainGearKey = useRef<string | null>(null);
   const loadVersion = useRef(0), mutationBusy = useRef(false), refreshAfterMutation = useRef(false);
   const scopeKey = JSON.stringify([userId, tripId]);
@@ -229,11 +230,9 @@ export function PackingPanel({ tripId, userId = 'anonymous', members, destinatio
 
   return <View style={[styles.root, { backgroundColor: theme.colors.background }]}><View style={[styles.container, { backgroundColor: theme.colors.background }] }>
     <View style={styles.progressCard}><View style={styles.progressHeader}><Text style={styles.progressTitle}>準備進度</Text><Text style={styles.progressValue}>{progress.completed}/{progress.total} ({progress.percentage}%)</Text></View><View accessibilityLabel={`打包爪印進度：${progress.completed} / ${progress.total}`} style={styles.pawProgress}>{Array.from({ length: pawProgress.total }, (_, index) => <Text key={index} accessible={false} style={[styles.progressPaw, index < pawProgress.filled && styles.progressPawFilled]}>🐾</Text>)}</View></View>
-    <Pressable accessibilityRole="button" accessibilityLabel="加入 AI 打包建議" accessibilityState={{ disabled: busy, busy }} style={styles.aiButton} onPress={() => void suggestItems()} disabled={busy}><Text style={styles.aiText}>🪄 點擊加入 AI 智慧建議</Text><Text style={styles.aiHint}>依目的地與預報補上常用必帶物品</Text></Pressable>
-    <Text style={styles.sectionTitle}>快速匯入範本</Text><View style={styles.templates}>{templates.map((value) => <Pressable key={value} accessibilityRole="button" accessibilityLabel={`匯入打包範本：${value}`} accessibilityState={{ disabled: busy }} style={styles.template} onPress={() => void importTemplate(value)} disabled={busy}><Text style={styles.templateText}>📋 {value}</Text></Pressable>)}</View>
     <View style={styles.addRow}><TextInput style={styles.input} placeholder="新增項目，例如：行動電源" value={name} onChangeText={(value) => { setName(value); setNotice(null); }} onSubmitEditing={() => void add()} /><Pressable accessibilityRole="button" accessibilityLabel="新增項目分類" style={styles.categorySelect} onPress={() => setOpen((current) => ({ ...current, __categoryPicker: true }))}><Text numberOfLines={1} style={styles.categorySelectText}>{category}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="新增打包項目" accessibilityState={{ busy }} style={styles.addButton} onPress={() => void add()} disabled={busy || Boolean(mutatingItemId)}><Text style={styles.white}>{busy ? '新增中…' : '新增'}</Text></Pressable></View>
     {notice ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
-    <Text style={styles.sectionTitle}>清單檢視</Text>
+    <Text style={styles.sectionTitle}>行李清單　{progress.completed}/{progress.total}</Text>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>{[undefined, ...categories].map((value) => <Pressable key={value ?? 'all'} accessibilityRole="button" accessibilityLabel={`檢視分類：${value ?? '全部'}`} accessibilityState={{ selected: filters.category === value }} onPress={() => setFilters((current) => ({ ...current, category: value }))} style={[styles.category, filters.category === value && styles.categorySelected]}><Text style={filters.category === value ? styles.white : undefined}>{value ?? '全部'}</Text></Pressable>)}</ScrollView>
     <View style={styles.filterRow}>
       <Pressable {...selectionKeyboardProps(() => setFilters(current => ({ ...current, incompleteOnly: !current.incompleteOnly })))} accessibilityRole="checkbox" accessibilityLabel="只看未完成" accessibilityState={{ checked: Boolean(filters.incompleteOnly) }} style={[styles.category, filters.incompleteOnly && styles.categorySelected]} onPress={() => setFilters((current) => ({ ...current, incompleteOnly: !current.incompleteOnly }))}><Text style={filters.incompleteOnly ? styles.white : undefined}>未完成</Text></Pressable>
@@ -253,6 +252,11 @@ export function PackingPanel({ tripId, userId = 'anonymous', members, destinatio
         <Pressable accessibilityRole="button" accessibilityLabel={`刪除打包項目：${item.name}`} accessibilityState={{ disabled: Boolean(mutatingItemId) }} style={styles.deleteButton} disabled={Boolean(mutatingItemId)} onPress={() => void removeItem(item)}><Text style={styles.delete}>×</Text></Pressable>
       </View>)}
     </View>)}
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: toolsOpen }} onPress={() => setToolsOpen((value) => !value)} style={styles.toolsToggle}><Text style={styles.toolsToggleText}>{toolsOpen ? '收起準備工具' : '更多準備工具'}　{toolsOpen ? '⌃' : '⌄'}</Text></Pressable>
+    {toolsOpen ? <View style={styles.toolsPanel}>
+      <Pressable accessibilityRole="button" accessibilityLabel="加入 AI 打包建議" accessibilityState={{ disabled: busy, busy }} style={styles.aiButton} onPress={() => void suggestItems()} disabled={busy}><Text style={styles.aiText}>🪄 AI 打包建議</Text><Text style={styles.aiHint}>依目的地與預報補上常用必帶物品</Text></Pressable>
+      <Text style={styles.sectionTitle}>快速匯入範本</Text><View style={styles.templates}>{templates.map((value) => <Pressable key={value} accessibilityRole="button" accessibilityLabel={`匯入打包範本：${value}`} accessibilityState={{ disabled: busy }} style={styles.template} onPress={() => void importTemplate(value)} disabled={busy}><Text style={styles.templateText}>📋 {value}</Text></Pressable>)}</View>
+    </View> : null}
     <Modal visible={Boolean(open.__categoryPicker)} transparent animationType="fade" onRequestClose={() => setOpen((current) => ({ ...current, __categoryPicker: false }))}>
       <View style={styles.modalBackdrop}><View style={styles.assignmentCard}><Text style={styles.celebrateTitle}>選擇分類</Text>{categories.map((value) => <Pressable key={value} {...selectionKeyboardProps(() => { setCategory(value); setOpen(current => ({ ...current, __categoryPicker: false })); })} accessibilityRole="radio" accessibilityLabel={`新增分類：${value}`} accessibilityState={{ checked: value === category }} style={styles.assignmentOption} onPress={() => { setCategory(value); setOpen((current) => ({ ...current, __categoryPicker: false })); }}><Text style={value === category ? styles.assignmentSelected : undefined}>{value}</Text></Pressable>)}</View></View>
     </Modal>
@@ -288,6 +292,9 @@ const styles = StyleSheet.create({
   progressPaw: { fontSize: 19, opacity: 0.2 },
   progressPawFilled: { opacity: 1 },
   aiButton: { width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box', backgroundColor: EDITORIAL_COLORS.terracottaSoft, borderColor: EDITORIAL_COLORS.line, borderWidth: 1, borderRadius: 12, minHeight: 44, padding: 14, gap: 3 },
+  toolsToggle: { minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: EDITORIAL_COLORS.sand },
+  toolsToggleText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
+  toolsPanel: { gap: 9, padding: 10, borderRadius: 13, backgroundColor: EDITORIAL_COLORS.paper, borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
   aiText: { color: EDITORIAL_COLORS.terracotta, fontSize: 16, fontWeight: '800' },
   aiHint: { color: EDITORIAL_COLORS.taupe, fontSize: 12 },
   sectionTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 16, fontWeight: '800', marginTop: 4 },

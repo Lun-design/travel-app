@@ -17,7 +17,7 @@ export type TripModuleContext = {
 };
 
 export function TripModuleLayout({ active, title, eyebrow = 'TRAVEL JOURNAL', children }: {
-  active: Exclude<AppDestination, 'home' | 'trip' | 'more'>;
+  active: Exclude<AppDestination, 'home' | 'trip'>;
   title: string;
   eyebrow?: string;
   children: (context: TripModuleContext) => React.ReactNode;

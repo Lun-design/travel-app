@@ -1,6 +1,6 @@
 import { Link, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, ImageBackground, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, ImageBackground, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { createTrip, deleteTrip, leaveTrip, listTripsWithMembers, updateTrip, type Trip, type TripMemberWithProfile } from '@/lib/trips';
 import { tripManagementAction } from '@/lib/trip-list';
@@ -27,6 +27,7 @@ export default function HomeScreen() {
   const [error, setError] = useState('');
   const [createVisible, setCreateVisible] = useState(false);
   const [editingTrip, setEditingTrip] = useState<Trip | null>(null);
+  const [managingTrip, setManagingTrip] = useState<Trip | null>(null);
   const [joinVisible, setJoinVisible] = useState(false);
   const [profileVisible, setProfileVisible] = useState(false);
   const [userId, setUserId] = useState('');
@@ -188,9 +189,7 @@ export default function HomeScreen() {
             </Pressable>
           </Link>
           <View style={styles.cardActions}>
-            <Pressable style={styles.cloneButton} onPress={() => void handleClone(item.id)} disabled={cloningTripId !== null || isActionBusy}><Text style={styles.cloneButtonText}>{cloningTripId === item.id ? '正在複製…' : '📋 複製行程'}</Text></Pressable>
-            {membership?.role === 'owner' ? <Pressable style={styles.actionButton} onPress={() => setEditingTrip(item)} disabled={isActionBusy}><Text style={styles.actionText}>編輯行程</Text></Pressable> : null}
-            {action ? <Pressable accessibilityRole="button" accessibilityLabel={action === 'delete' ? '刪除行程' : '退出行程'} style={[styles.actionButton, styles.dangerButton]} onPress={() => confirmTripAction(item)} disabled={isActionBusy}><Text style={styles.dangerText}>{isActionBusy ? '處理中…' : action === 'delete' ? '刪除行程' : '退出行程'}</Text></Pressable> : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={`管理行程：${item.title}`} style={styles.manageButton} onPress={() => setManagingTrip(item)} disabled={isActionBusy}><Text style={styles.manageButtonText}>•••　行程管理</Text></Pressable>
           </View>
         </View>;
       }}
@@ -203,6 +202,15 @@ export default function HomeScreen() {
     </> : null}
     <InviteTripModal visible={joinVisible} onClose={() => setJoinVisible(false)} onJoined={(id) => router.push(`/trips/${id}`)} />
     <UserProfileModal visible={profileVisible} profile={profile} onClose={() => setProfileVisible(false)} onSaved={(updated) => { setProfile(updated); setMembers((current) => Object.fromEntries(Object.entries(current).map(([tripId, tripMembers]) => [tripId, tripMembers.map((member) => member.user_id === updated.id ? { ...member, profile: { ...member.profile, display_name: updated.display_name, full_name: updated.full_name, email: updated.email, avatar_url: updated.avatar_url } } : member)]))); }} />
+    <Modal visible={managingTrip !== null} transparent animationType="fade" onRequestClose={() => setManagingTrip(null)}>
+      <Pressable style={styles.actionBackdrop} onPress={() => setManagingTrip(null)}><View style={styles.actionMenu}>
+        <Text style={styles.actionMenuTitle}>{managingTrip?.title ?? '行程管理'}</Text>
+        <Pressable style={styles.actionMenuItem} disabled={cloningTripId !== null} onPress={() => { const target = managingTrip; setManagingTrip(null); if (target) void handleClone(target.id); }}><Text style={styles.actionMenuText}>{managingTrip && cloningTripId === managingTrip.id ? '正在複製…' : '📋 複製行程'}</Text></Pressable>
+        {managingTrip && members[managingTrip.id]?.some((member) => member.user_id === userId && member.role === 'owner') ? <Pressable style={styles.actionMenuItem} onPress={() => { setEditingTrip(managingTrip); setManagingTrip(null); }}><Text style={styles.actionMenuText}>✎ 編輯行程</Text></Pressable> : null}
+        {managingTrip && tripManagementAction(members[managingTrip.id]?.find((member) => member.user_id === userId)?.role) ? <Pressable style={styles.actionMenuItem} onPress={() => { const target = managingTrip; setManagingTrip(null); confirmTripAction(target); }}><Text style={styles.actionMenuDanger}>{tripManagementAction(members[managingTrip.id]?.find((member) => member.user_id === userId)?.role) === 'delete' ? '刪除行程' : '退出行程'}</Text></Pressable> : null}
+        <Pressable style={styles.actionMenuCancel} onPress={() => setManagingTrip(null)}><Text style={styles.actionMenuText}>取消</Text></Pressable>
+      </View></Pressable>
+    </Modal>
     <AppBottomNavigation active="home" tripId={trips[0]?.id} />
   </View>;
 }
@@ -235,7 +243,16 @@ const styles = StyleSheet.create({
   avatarGroup: { flexDirection: 'row', alignItems: 'center' },
   avatar: { borderRadius: 17, borderWidth: 2, borderColor: EDITORIAL_COLORS.paper, overflow: 'hidden' },
   memberCount: { marginLeft: 8, color: EDITORIAL_COLORS.taupe, fontSize: 13 },
-  cardActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  cardActions: { flexDirection: 'row', justifyContent: 'flex-end' },
+  manageButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: EDITORIAL_COLORS.sand },
+  manageButtonText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
+  actionBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: 'rgba(31,31,31,.35)' },
+  actionMenu: { width: '100%', maxWidth: 380, gap: 5, padding: 16, borderRadius: 18, backgroundColor: EDITORIAL_COLORS.paper },
+  actionMenuTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 17, fontWeight: '900', paddingHorizontal: 10, paddingVertical: 8 },
+  actionMenuItem: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: EDITORIAL_COLORS.sand },
+  actionMenuText: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '700' },
+  actionMenuDanger: { color: EDITORIAL_COLORS.dangerText, fontSize: 14, fontWeight: '800' },
+  actionMenuCancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   cloneButton: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
   cloneButtonText: { color: EDITORIAL_COLORS.terracotta, fontWeight: '800' },
   actionButton: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9, backgroundColor: EDITORIAL_COLORS.terracottaSoft },

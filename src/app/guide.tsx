@@ -9,8 +9,12 @@ type GuideCategory = '景點' | '美食' | '逛街' | '交通' | '收藏';
 type GuideFilter = '全部' | '自然' | '文化歷史' | '城市景觀' | '休閒';
 const GUIDE_CATEGORIES: GuideCategory[] = ['景點', '美食', '逛街', '交通', '收藏'];
 const GUIDE_FILTERS: GuideFilter[] = ['全部', '自然', '文化歷史', '城市景觀', '休閒'];
-const CATEGORY_THEME: Record<Exclude<GuideCategory, '收藏'>, RecommendationThemeId> = {
-  景點: 'must-see', 美食: 'food', 逛街: 'indoor', 交通: 'free-time',
+const CATEGORY_THEME: Partial<Record<Exclude<GuideCategory, '收藏'>, RecommendationThemeId>> = {
+  景點: 'must-see', 美食: 'food',
+};
+const CATEGORY_QUERIES: Partial<Record<Exclude<GuideCategory, '收藏'>, string[]>> = {
+  逛街: ['shopping mall', 'shopping street', 'ショッピング'],
+  交通: ['train station', 'transit station', 'airport', 'bus terminal'],
 };
 
 function localizedGuideSearchQueries(query: string, destination: string): string[] {
@@ -25,8 +29,8 @@ function localizedGuideSearchQueries(query: string, destination: string): string
 }
 
 const GUIDE_SEARCH_INTENTS = [
-  { pattern: /火鍋|鍋物/, terms: ['火鍋', '鍋料理', '鍋', 'しゃぶしゃぶ', 'すき焼き', 'sukiyaki', 'shabu', 'hot pot', 'hotpot', 'nabe'], types: /restaurant|food|cafe|meal/i },
-  { pattern: /燒烤|烤肉|燒肉|焼肉/, terms: ['燒烤', '烤肉', '燒肉', '焼肉', '焼き肉', 'やきにく', 'yakiniku', 'bbq', 'barbecue'], types: /restaurant|food|meal/i },
+  { pattern: /火鍋|鍋物/, terms: ['火鍋', '鍋料理', '鍋', 'しゃぶしゃぶ', 'すき焼き', 'sukiyaki', 'shabu', 'hot pot', 'hotpot', 'nabe'], types: /hot.?pot|shabu|sukiyaki|nabe/i },
+  { pattern: /燒烤|烤肉|燒肉|焼肉/, terms: ['燒烤', '烤肉', '燒肉', '焼肉', '焼き肉', 'やきにく', 'yakiniku', 'bbq', 'barbecue'], types: /barbecue|bbq|yakiniku|grill/i },
   { pattern: /咖啡|咖啡廳/, terms: ['咖啡', '咖啡廳', 'カフェ', '喫茶店', 'coffee', 'cafe'], types: /cafe|coffee|restaurant|food/i },
   { pattern: /購物|商店|購物中心/, terms: ['購物', '商店', '市場', 'ショッピング', '百貨店', 'shopping', 'store', 'mall', 'market'], types: /shopping|store|market|mall/i },
   { pattern: /步道|健行|登山/, terms: ['步道', '健行', '登山', '遊歩道', 'ハイキング', 'トレイル', 'hiking', 'trail'], types: /park|trail|path|hiking|nature/i },
@@ -40,16 +44,20 @@ function matchesGuideSearchIntent(place: GlobalPlaceSearchResult, query: string)
     const explicitlyWrongType = (place.types ?? []).some((type) => /university|museum|library|school|hospital/i.test(type));
     if (explicitlyWrongType && !typeMatches) return false;
     const nameMatches = intent.terms.some((term) => text.includes(term.toLocaleLowerCase()));
-    return nameMatches || (place.provider === 'google' && typeMatches);
+    return nameMatches || typeMatches;
   }
-  return text.includes(query.trim().toLocaleLowerCase()) || place.provider === 'google';
+  return text.includes(query.trim().toLocaleLowerCase());
 }
 
-function categoryForPlace(place: GlobalPlaceSearchResult): string {
-  if (place.types?.some((type) => /restaurant|food|cafe|meal/i.test(type))) return '美食';
-  if (place.types?.some((type) => /transit|station|airport|bus|train/i.test(type))) return '交通';
-  if (place.types?.some((type) => /shopping|store|market|mall/i.test(type))) return '逛街';
-  return '景點';
+function matchesGuideCategory(place: GlobalPlaceSearchResult, category: Exclude<GuideCategory, '收藏'>) {
+  const text = `${place.title} ${(place.types ?? []).join(' ')}`.toLocaleLowerCase();
+  const patterns: Record<Exclude<GuideCategory, '收藏'>, RegExp> = {
+    景點: /tourist_attraction|point_of_interest|landmark|temple|shrine|castle|museum|公園|神社|寺|城|展望/i,
+    美食: /restaurant|food|cafe|coffee|meal|餐廳|咖啡|食堂/i,
+    逛街: /shopping_mall|department_store|market|store|shopping|百貨|商店|市場|商圈|購物/i,
+    交通: /transit_station|train_station|bus_station|airport|railway|station|terminal|車站|機場|巴士/i,
+  };
+  return patterns[category].test(text);
 }
 
 function matchesFilter(place: GlobalPlaceSearchResult, filter: GuideFilter) {
@@ -79,9 +87,17 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
   useEffect(() => {
     const requestId = ++searchRequestId.current;
     if (category === '收藏') { setResults([]); return; }
-    setSearching(true);
-    void searchDynamicRecommendationsPage(context.trip.destination || '日本', CATEGORY_THEME[category])
-      .then((page) => { if (requestId === searchRequestId.current) setResults(page.results); })
+    const categoryForSearch = category;
+    setSearching(true); setMessage('');
+    const destination = context.trip.destination || '日本';
+    const theme = CATEGORY_THEME[categoryForSearch];
+    const categoryQueries = CATEGORY_QUERIES[categoryForSearch];
+    const load = theme
+      ? searchDynamicRecommendationsPage(destination, theme).then((page) => page.results)
+      : Promise.all((categoryQueries ?? []).map((term) => searchGlobalPlaces(`${destination} ${term}`)))
+          .then((pages) => pages.flat().filter((place) => matchesGuideCategory(place, categoryForSearch) && filterGlobalRecommendationsByDestination([place], destination).length > 0));
+    void load
+      .then((places) => { if (requestId === searchRequestId.current) setResults(places); })
       .catch((error: unknown) => { if (requestId === searchRequestId.current) setMessage(error instanceof Error ? error.message : '推薦暫時無法載入。'); })
       .finally(() => { if (requestId === searchRequestId.current) setSearching(false); });
   }, [category, context.trip.destination]);
@@ -89,6 +105,7 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
   async function search() {
     const value = query.trim();
     if (value.length < 2) return;
+    if (category === '收藏') { setMessage('先選擇一個地點分類，再搜尋目的地推薦。'); return; }
     const requestId = ++searchRequestId.current;
     const destination = context.trip.destination?.trim() ?? '';
     const queryIncludesDestination = destination && value.toLocaleLowerCase().includes(destination.toLocaleLowerCase());
@@ -100,7 +117,8 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
       const seen = new Set<string>();
       for (const searchQuery of searchQueries) {
         const places = await searchGlobalPlaces(searchQuery);
-        const inDestination = filterGlobalRecommendationsByDestination(places, destination).filter((place) => matchesGuideSearchIntent(place, value));
+        const inDestination = filterGlobalRecommendationsByDestination(places, destination)
+          .filter((place) => matchesGuideSearchIntent(place, value) && matchesGuideCategory(place, category));
         for (const place of inDestination) {
           const identity = `${place.title.trim().toLocaleLowerCase()}|${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`;
           if (seen.has(identity)) continue;

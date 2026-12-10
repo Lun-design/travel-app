@@ -72,7 +72,7 @@ export default function TripDetailScreen() {
   const [focusedExpenseId, setFocusedExpenseId] = useState<string | null>(null);
   const [expenseFocusRequest, setExpenseFocusRequest] = useState(0);
   const [focusedPlaceId, setFocusedPlaceId] = useState<string | null>(null);
-  const [isMapOpen, setIsMapOpen] = useState(() => getDefaultMapOpen(width));
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const [isMapLoading, setIsMapLoading] = useState(false);
   const [isDayTransitioning, setIsDayTransitioning] = useState(false);
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
