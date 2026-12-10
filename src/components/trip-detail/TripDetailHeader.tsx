@@ -37,8 +37,8 @@ const HEADER_AVATAR_LIMIT = 4;
 
 export function TripDetailHeader({ trip, members, userId, theme, themeMode, insets, onBack, onInvite, onThemeModeChange, onSettings, onShare, onSearch, profile, onProfile, compact = false, syncLabel }: Props) {
   const palette = getTripJournalPalette(theme);
-  const heroText = theme.isDark ? theme.colors.text : EDITORIAL_COLORS.paper;
-  const heroMuted = theme.isDark ? theme.colors.muted : '#D8D1C5';
+  const heroText = theme.isDark ? theme.colors.text : EDITORIAL_COLORS.cocoa;
+  const heroMuted = theme.isDark ? theme.colors.muted : EDITORIAL_COLORS.taupe;
   const [selectedMemberId, setSelectedMemberId] = React.useState<string | null>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const pendingAction = React.useRef<(() => void) | null>(null);
@@ -61,11 +61,11 @@ export function TripDetailHeader({ trip, members, userId, theme, themeMode, inse
     if (Platform.OS !== 'ios') action();
   }
   function showMember(id: string) { act(() => setSelectedMemberId(id)); }
-  return <View style={[styles.header, compact && styles.compactHeader, { paddingTop: insets.top, backgroundColor: theme.isDark ? theme.colors.surface : EDITORIAL_COLORS.charcoal }]}>
-    <View style={[styles.titleRow, { borderBottomColor: theme.isDark ? theme.colors.border : 'rgba(255,253,248,0.16)' }]}>
+  return <View style={[styles.header, compact && styles.compactHeader, { paddingTop: insets.top, backgroundColor: theme.isDark ? theme.colors.surface : EDITORIAL_COLORS.biscuit }]}>
+    <View style={[styles.titleRow, { borderBottomColor: theme.isDark ? theme.colors.border : EDITORIAL_COLORS.line }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="返回我的行程" style={[styles.iconButton, styles.headerIconButton]} onPress={onBack}><JournalIcon name="back" color={heroText} /></Pressable>
       <View style={styles.titleCopy}>
-        <View style={styles.kickerRow}><Text numberOfLines={1} style={[styles.kicker, { color: theme.isDark ? palette.accentText : '#D8B79A', flexShrink: 1 }]}>小狗的旅行手帳</Text>{syncLabel ? <Text accessibilityLiveRegion="polite" style={[styles.kicker, { color: heroMuted }]}>{syncLabel}</Text> : null}</View>
+        <View style={styles.kickerRow}><Text numberOfLines={1} style={[styles.kicker, { color: theme.isDark ? palette.accentText : EDITORIAL_COLORS.terracotta, flexShrink: 1 }]}>小狗的旅行手帳</Text>{syncLabel ? <Text accessibilityLiveRegion="polite" style={[styles.kicker, { color: heroMuted }]}>{syncLabel}</Text> : null}</View>
         <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, compact && styles.compactTitle, { color: heroText }]}>{trip.title}</Text>
         <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.destination, { color: heroMuted }]}>{trip.destination} · {trip.start_date} – {trip.end_date}</Text>
       </View>
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', gap: 7, flexShrink: 0 },
   compactActions: { flexDirection: 'column', gap: 4 },
   iconButton: { width: 44, minHeight: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
-  headerIconButton: { backgroundColor: 'rgba(255,253,248,0.12)', borderWidth: 1, borderColor: 'rgba(255,253,248,0.18)' },
+  headerIconButton: { backgroundColor: 'rgba(140,109,88,0.10)', borderWidth: 1, borderColor: 'rgba(140,109,88,0.18)' },
   kicker: { fontSize: 9, fontWeight: '800', letterSpacing: 1.3, marginBottom: 3 },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 30, fontWeight: '900', letterSpacing: -0.5, fontFamily: Platform.OS === 'web' ? 'Georgia, "PMingLiU", serif' : undefined },
