@@ -105,10 +105,10 @@ function Summary({ label, value, color }: { label: string; value: string; color:
 
 const styles = StyleSheet.create({
   detailButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: EDITORIAL_COLORS.sand },
-  container: { width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box', borderWidth: 1, borderRadius: 14, padding: 16, gap: 12, marginBottom: 14 },
+  container: { width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box', borderWidth: 1, borderRadius: 22, padding: 19, gap: 15, marginBottom: 15, boxShadow: '0px 7px 20px rgba(53,39,27,0.05)' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   headerCopy: { flex: 1, minWidth: 0, gap: 4 },
-  title: { fontSize: 18, fontWeight: '800' },
+  title: { fontSize: 19, fontWeight: '900', letterSpacing: -0.25 },
   muted: { fontSize: 12, lineHeight: 17 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12 },
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   summary: { flex: 1, minWidth: 0, gap: 3 },
   summaryLabel: { color: EDITORIAL_COLORS.taupe, fontSize: 12 },
   summaryValue: { fontSize: 15, fontWeight: '800' },
-  progressTrack: { width: '100%', height: 10, overflow: 'hidden', borderRadius: 5 },
+  progressTrack: { width: '100%', height: 12, overflow: 'hidden', borderRadius: 999 },
   progressFill: { height: '100%', borderRadius: 5 },
   progressLabel: { fontSize: 12, fontWeight: '700' },
   section: { gap: 8, paddingTop: 4 },

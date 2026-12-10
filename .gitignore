@@ -41,6 +41,7 @@ yarn-error.*
 
 app-example
 .superpowers/
+.worktrees/
 
 # generated native folders
 /ios

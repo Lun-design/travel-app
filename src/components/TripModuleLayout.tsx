@@ -4,7 +4,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View
 import { ActiveTripContext } from '@/contexts/ActiveTripContext';
 import { useTripDetailData } from '@/hooks/useTripDetailData';
 import { tripDayNumbers } from '@/lib/trip-dates';
-import { EDITORIAL_COLORS, EDITORIAL_LAYOUT } from '@/lib/theme';
+import { EDITORIAL_COLORS, EDITORIAL_LAYOUT, EDITORIAL_SPACE, EDITORIAL_TYPE } from '@/lib/theme';
 import { listTrips, type Trip } from '@/lib/trips';
 import { PuppyMascot } from '@/components/PuppyMascot';
 import { AppBottomNavigation, type AppDestination } from '@/components/AppBottomNavigation';
@@ -64,6 +64,7 @@ export function TripModuleLayout({ active, title, eyebrow = 'TRAVEL JOURNAL', ch
             <View style={styles.headingCopy}>
               <Text style={styles.eyebrow}>{eyebrow}</Text>
               <Text style={styles.title}>{title}</Text>
+              <Text style={styles.tagline}>小狗陪你，把旅程整理得剛剛好。</Text>
             </View>
             <View style={styles.mascotBadge}><PuppyMascot puppy="-1" size={54} accessibilityLabel="小狗旅行夥伴" /></View>
           </View>
@@ -107,21 +108,22 @@ export function TripModuleLayout({ active, title, eyebrow = 'TRAVEL JOURNAL', ch
 
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0, backgroundColor: EDITORIAL_COLORS.oat },
-  content: { width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: EDITORIAL_LAYOUT.pageGutter, paddingTop: 18, paddingBottom: 132, gap: 18 },
-  heading: { minHeight: 174, justifyContent: 'space-between', overflow: 'hidden', paddingHorizontal: 22, paddingTop: 20, paddingBottom: 18, borderRadius: 26, backgroundColor: EDITORIAL_COLORS.charcoal },
-  heroOrb: { position: 'absolute', width: 240, height: 240, top: -116, right: -38, borderRadius: 120, backgroundColor: 'rgba(164,95,60,0.34)' },
+  content: { width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: EDITORIAL_LAYOUT.pageGutter, paddingTop: 22, paddingBottom: 144, gap: EDITORIAL_SPACE.section },
+  heading: { minHeight: 158, justifyContent: 'space-between', overflow: 'hidden', paddingHorizontal: 24, paddingTop: 20, paddingBottom: 18, borderRadius: 26, backgroundColor: EDITORIAL_COLORS.biscuit, borderWidth: 1, borderColor: '#E8D9C8', boxShadow: '0px 8px 22px rgba(53,39,27,0.06)' },
+  heroOrb: { position: 'absolute', width: 220, height: 220, top: -120, right: -32, borderRadius: 120, backgroundColor: 'rgba(164,95,60,0.09)' },
   headingTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
   headingCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { color: '#D8B79A', fontSize: 10, letterSpacing: 2, fontWeight: '900' },
-  title: { color: EDITORIAL_COLORS.paper, fontSize: 32, lineHeight: 40, fontWeight: '900', marginTop: 6, letterSpacing: -0.7 },
-  mascotBadge: { width: 70, height: 70, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(255,253,248,0.12)', borderWidth: 1, borderColor: 'rgba(255,253,248,0.18)' },
+  eyebrow: { color: EDITORIAL_COLORS.terracotta, fontSize: 10, letterSpacing: 2, fontWeight: '900' },
+  title: { color: EDITORIAL_COLORS.charcoal, fontSize: EDITORIAL_TYPE.pageTitle, lineHeight: 39, fontWeight: '900', marginTop: 5, letterSpacing: -0.7 },
+  tagline: { color: EDITORIAL_COLORS.taupe, fontSize: 12, lineHeight: 18, marginTop: 2 },
+  mascotBadge: { width: 74, height: 74, alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: 'rgba(255,254,252,0.78)', borderWidth: 1, borderColor: 'rgba(164,95,60,0.12)', boxShadow: '0px 4px 12px rgba(53,39,27,0.07)' },
   heroFooter: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   tripSummary: { flex: 1, minWidth: 0, gap: 3 },
-  tripName: { color: EDITORIAL_COLORS.paper, fontSize: 14, fontWeight: '800' },
-  tripDates: { color: '#C8C1B5', fontSize: 11, letterSpacing: 0.2 },
-  tripPicker: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,253,248,0.24)', backgroundColor: 'rgba(255,253,248,0.1)' },
-  tripPickerLabel: { color: EDITORIAL_COLORS.paper, fontSize: 11, fontWeight: '700' },
-  tripPickerValue: { color: EDITORIAL_COLORS.paper, fontSize: 15, fontWeight: '900' },
+  tripName: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '900' },
+  tripDates: { color: EDITORIAL_COLORS.taupe, fontSize: 11, letterSpacing: 0.2 },
+  tripPicker: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(164,95,60,0.18)', backgroundColor: 'rgba(255,254,252,0.78)' },
+  tripPickerLabel: { color: EDITORIAL_COLORS.terracotta, fontSize: 11, fontWeight: '800' },
+  tripPickerValue: { color: EDITORIAL_COLORS.terracotta, fontSize: 15, fontWeight: '900' },
   stateCard: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 22, borderRadius: 16, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
   stateTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 19, fontWeight: '800' },
   stateCopy: { color: EDITORIAL_COLORS.taupe, textAlign: 'center', lineHeight: 19 },

@@ -21,6 +21,11 @@ export const EDITORIAL_COLORS = {
   oat: '#F6F2EA',
   paper: '#FFFEFC',
   sand: '#EEE9E0',
+  biscuit: '#F0E2D2',
+  cocoa: '#8C6D58',
+  rose: '#E8C7B9',
+  sage: '#DCE5D8',
+  sky: '#DFE8EC',
   charcoal: '#262522',
   taupe: '#716B61',
   line: '#E2DCD1',
@@ -43,6 +48,23 @@ export const EDITORIAL_LAYOUT = {
   cardRadius: 22,
   controlRadius: 15,
   touchTarget: 44,
+} as const;
+
+export const EDITORIAL_SPACE = {
+  page: 24,
+  section: 24,
+  card: 20,
+  compact: 12,
+} as const;
+
+export const EDITORIAL_TYPE = {
+  display: 34,
+  pageTitle: 28,
+  sectionTitle: 19,
+  cardTitle: 16,
+  body: 14,
+  support: 12,
+  micro: 10,
 } as const;
 
 export const MOBILE_ACCENT_COFFEE = '#8C6D58' as const;

@@ -40,7 +40,7 @@ export function ExpensesPanel({ tripId, userId, expenses, members, rates, rateLa
 }
 
 const styles = StyleSheet.create({
-  panel: { width: '100%', paddingBottom: 100, paddingTop: 8, boxSizing: 'border-box' },
-  primary: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', backgroundColor: EDITORIAL_COLORS.terracotta, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 10, marginTop: 18 },
+  panel: { width: '100%', paddingBottom: 112, paddingTop: 5, gap: 8, boxSizing: 'border-box' },
+  primary: { alignSelf: 'stretch', minHeight: 50, justifyContent: 'center', alignItems: 'center', backgroundColor: EDITORIAL_COLORS.terracotta, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, marginTop: 10, boxShadow: '0px 5px 15px rgba(164,95,60,0.17)' },
   buttonText: { color: EDITORIAL_COLORS.paper, fontWeight: '800' },
 });

@@ -37,15 +37,15 @@ export default function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 0, overflow: 'hidden', paddingHorizontal: 18, borderRadius: 24, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
-  description: { color: EDITORIAL_COLORS.taupe, fontSize: 13, lineHeight: 19, paddingTop: 18, paddingBottom: 10 },
-  item: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: EDITORIAL_COLORS.line },
-  icon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: EDITORIAL_COLORS.charcoal },
+  content: { gap: 12, paddingBottom: 14 },
+  description: { color: EDITORIAL_COLORS.taupe, fontSize: 13, lineHeight: 19, paddingHorizontal: 4, paddingVertical: 4 },
+  item: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 21, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, boxShadow: '0px 6px 18px rgba(53,39,27,0.05)' },
+  icon: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: EDITORIAL_COLORS.charcoal },
   iconText: { fontSize: 20, color: EDITORIAL_COLORS.charcoal },
   itemCopy: { flex: 1 },
   itemTitle: { fontSize: 15, fontWeight: '900', color: EDITORIAL_COLORS.charcoal },
   copy: { fontSize: 11, color: EDITORIAL_COLORS.taupe, marginTop: 3 },
   chevron: { fontSize: 22, color: EDITORIAL_COLORS.taupe },
-  syncCard: { gap: 12, marginTop: 18, padding: 18, borderRadius: 22, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.terracottaSoft },
-  footer: { color: EDITORIAL_COLORS.taupe, fontSize: 11, lineHeight: 17, paddingHorizontal: 2 },
+  syncCard: { gap: 12, marginTop: 4, padding: 18, borderRadius: 22, borderWidth: 1, borderColor: '#D0DCCB', backgroundColor: EDITORIAL_COLORS.sage },
+  footer: { color: EDITORIAL_COLORS.taupe, fontSize: 11, lineHeight: 17, paddingHorizontal: 5, paddingTop: 2 },
 });

@@ -21,6 +21,8 @@ body {
   font-family: var(--font-display);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  background-image: radial-gradient(ellipse at 10% 0%, rgba(232, 199, 185, 0.16), transparent 34rem),
+    radial-gradient(ellipse at 95% 28%, rgba(220, 229, 216, 0.12), transparent 30rem);
 }
 
 button,
@@ -35,4 +37,15 @@ select {
 a:focus-visible {
   outline: 3px solid #a45f3c;
   outline-offset: 3px;
+}
+
+::selection {
+  color: #262522;
+  background: #f0e2d2;
+}
+
+input,
+textarea,
+select {
+  accent-color: #a45f3c;
 }

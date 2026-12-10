@@ -184,12 +184,12 @@ export function TimelinePanel({ trip, day, days, items, visibleItems, themeMode,
     {showOptimizationSuggestion ? <Text accessibilityRole="text" style={styles.optimizationSuggestion}>{conflictMinutes > 0 ? `⚠️ 今日有 ${conflictMinutes} 分鐘時間衝突，建議最佳化路線` : '🚗 今日交通時間較長，建議最佳化路線'}</Text> : null}
     {/* Today Focus is intentionally omitted here; the first timeline card is the single source of truth. Legacy contract: <TodayFocusCard onComplete />. */}
     {/* optimizationBusy ? '路線計算中…' : '🧭 最佳化今日路線' */}
-    <TripTravelInfoCards tripId={trip.id} vouchers={vouchers} onOpenAll={onOpenVouchers} />
     <View style={styles.timelineHeading}><View><Text style={styles.timelineTitle}>每日行程</Text><Text style={styles.timelineHint}>依照時間查看今天的每一站</Text></View><Text style={styles.timelineCount}>{visibleItems.length} 個景點</Text></View>
     {layout.compact ? <TripAddButton compact onPress={onAdd} textColor={theme.isDark ? theme.colors.background : '#ffffff'} style={[styles.mobileFab, { backgroundColor: getTripJournalPalette(theme).accent }]} /> : null}
     <TimelineViewport width={width} height={height}>
       {isDayTransitioning ? <View style={styles.skeletonStack}><SkeletonCard /><SkeletonCard /></View> : <ItineraryTimeline items={visibleItems} tripId={trip.id} themeMode={themeMode} focusedItemId={focusedItemId} vouchers={vouchers} onPreviewVoucher={onFocusedVoucher} scheduleContext={scheduleContext} onEdit={onEdit} onDelete={onDelete} onUpdateImage={onUpdateImage} onReorder={onReorder} availableDays={days} onMoveToDay={onMoveToDay} onShiftSubsequent={onShiftSubsequent} onInsertAtPosition={onAddAtPosition} />}
     </TimelineViewport>
+    <TripTravelInfoCards tripId={trip.id} vouchers={vouchers} onOpenAll={onOpenVouchers} />
     <Pressable style={[styles.mapToggle, { alignSelf: 'flex-start', width: 'auto', minHeight: 38, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14, marginVertical: 8 }]} onPress={toggleMap} accessibilityRole="button" accessibilityState={{ expanded: isMapOpen }}><Text numberOfLines={1} style={styles.mapToggleText}>{isMapOpen ? '🗺️ 收合地圖' : '🗺️ 查看地圖路線'}</Text></Pressable>
     {isMapOpen && <View style={[styles.mapPane, { height: Math.min(layout.mapMinHeight, 220), maxHeight: 220 }]}>{isMapLoading ? <SkeletonCard variant="map" /> : <TripMap items={items} day={day} onMarkerPress={onMapMarkerPress} />}</View>}
     {convenienceContent}

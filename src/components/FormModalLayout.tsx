@@ -18,4 +18,4 @@ export function FormModalLayout({ children, footer, notice, blocked = false, con
     <View testID="form-fixed-footer" style={[styles.footer, { backgroundColor, paddingBottom: Math.max(12, insets.bottom), paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right) }]}>{footer}</View>
   </KeyboardAvoidingView>;
 }
-const styles = StyleSheet.create({ root: { flex: 1, minHeight: 0, width: '100%' }, scroll: { flex: 1, minHeight: 0 }, content: { padding: 24, paddingBottom: 24, gap: 12 }, footer: { flexShrink: 0, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5E2D9' } });
+const styles = StyleSheet.create({ root: { flex: 1, minHeight: 0, width: '100%' }, scroll: { flex: 1, minHeight: 0 }, content: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: 24, paddingTop: 26, paddingBottom: 28, gap: 14 }, footer: { width: '100%', maxWidth: 760, alignSelf: 'center', flexShrink: 0, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5E2D9' } });
