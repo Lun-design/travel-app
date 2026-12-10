@@ -337,18 +337,62 @@ export async function resolveSpotImageUrl(spot: SpotImageInput | null | undefine
 /** Search for a replacement preview image from a user-provided query. */
 export async function searchSpotImage(query: string, apiKey?: string): Promise<SpotImageResolution | null> {
   const normalizedQuery = sanitizePlaceSearchQuery(query);
+  if (!normalizedQuery) return null;
   const key = getGooglePhotoApiKey(apiKey);
-  if (!normalizedQuery || !key) return null;
   try {
-    const places = await searchGooglePlacesText(normalizedQuery, key);
-    const place = places.find((candidate) => candidate.photoReference);
-    const photoReference = place?.photoReference;
-    const url = photoReference ? getGooglePhotoUrl(photoReference, key) : null;
-    return url ? { url, photoReference: photoReference ?? null } : null;
+    if (key) {
+      const places = await searchGooglePlacesText(normalizedQuery, key);
+      const place = places.find((candidate) => candidate.photoReference);
+      const photoReference = place?.photoReference;
+      const url = photoReference ? getGooglePhotoUrl(photoReference, key) : null;
+      if (url) return { url, photoReference: photoReference ?? null };
+    }
   } catch (error) {
-    console.error('[SpotImage] manual photo search failed', error);
-    return null;
+    // Continue to a general image search when Places is unavailable or has no
+    // photo. Places is optimized for businesses, not arbitrary keywords.
+    console.warn('[SpotImage] Places photo search failed; trying Commons', error);
   }
+
+  return searchWikimediaCommonsImage(normalizedQuery);
+}
+
+type WikimediaImageSearchResponse = {
+  query?: {
+    pages?: Record<string, {
+      imageinfo?: Array<{ thumburl?: string; url?: string; mime?: string }>;
+    }>;
+  };
+};
+
+async function searchWikimediaCommonsImage(query: string): Promise<SpotImageResolution | null> {
+  const params = new URLSearchParams({
+    action: 'query',
+    generator: 'search',
+    gsrsearch: query,
+    gsrnamespace: '6',
+    gsrlimit: '8',
+    prop: 'imageinfo',
+    iiprop: 'url|mime',
+    iiurlwidth: '1200',
+    format: 'json',
+    origin: '*',
+  });
+
+  try {
+    const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params.toString()}`);
+    if (!response.ok) return null;
+    const data = await response.json() as WikimediaImageSearchResponse;
+    const pages = Object.values(data.query?.pages ?? {});
+    for (const page of pages) {
+      const image = page.imageinfo?.[0];
+      if (!image || !['image/jpeg', 'image/png', 'image/webp'].includes(image.mime ?? '')) continue;
+      const url = image.thumburl ?? image.url;
+      if (url) return { url, photoReference: null };
+    }
+  } catch (error) {
+    console.error('[SpotImage] Commons image search failed', error);
+  }
+  return null;
 }
 
 /**

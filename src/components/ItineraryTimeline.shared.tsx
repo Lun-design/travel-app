@@ -402,6 +402,9 @@ export const TimelineCard = React.memo(function TimelineCard({ item, segment, ti
   const [pendingPhoto, setPendingPhoto] = useState<CompressedSpotPhoto | null>(null);
   const [photoSuccess, setPhotoSuccess] = useState<string | null>(null);
   const imageFallbackAttemptedRef = useRef(false);
+  const lightboxSpot = imageFallbackAttemptedRef.current
+    ? { ...item, preview_url: null, image_url: null, imageUrl: null, photo_reference: null, photoReference: null }
+    : item;
   const [menuVisible, setMenuVisible] = useState(false);
   const [moveDayVisible, setMoveDayVisible] = useState(false);
   const [moveTargetDay, setMoveTargetDay] = useState<number | null>(null);
@@ -554,7 +557,7 @@ export const TimelineCard = React.memo(function TimelineCard({ item, segment, ti
             <Pressable style={styles.lightboxBackdrop} onPress={closePhotoLightbox}>
               <View style={styles.lightboxContent}>
                 <Pressable style={styles.lightboxImagePressable} onPress={(event) => event.stopPropagation()}>
-                  {lightboxImageFailed ? <View style={[styles.lightboxImage, styles.lightboxFallback]}><PuppyMascot puppy={categoryPuppyId(item.category)} size={72} accessibilityLabel={`${item.location_name} 無預覽圖`} /><Text style={styles.lightboxFallbackText}>目前無預覽圖</Text></View> : <Image source={{ uri: pendingPhoto?.uri ?? getSpotImageLightboxUrl(item, undefined, cacheBustedImageUrl(resolvedImageUrl, imageRevision) ?? resolvedImageUrl) }} style={styles.lightboxImage} resizeMode="contain" accessibilityLabel={`${item.location_name} 大圖`} onError={() => setLightboxImageFailed(true)} />}
+                  {lightboxImageFailed ? <View style={[styles.lightboxImage, styles.lightboxFallback]}><PuppyMascot puppy={categoryPuppyId(item.category)} size={72} accessibilityLabel={`${item.location_name} 無預覽圖`} /><Text style={styles.lightboxFallbackText}>目前無預覽圖</Text></View> : <Image source={{ uri: pendingPhoto?.uri ?? getSpotImageLightboxUrl(lightboxSpot, undefined, cacheBustedImageUrl(resolvedImageUrl, imageRevision) ?? resolvedImageUrl) }} style={styles.lightboxImage} resizeMode="contain" accessibilityLabel={`${item.location_name} 大圖`} onError={() => setLightboxImageFailed(true)} />}
                 </Pressable>
                 <Pressable style={styles.lightboxActions} onPress={(event) => event.stopPropagation()}>
                   {!photoActionsVisible ? <Pressable accessibilityRole="button" accessibilityLabel="更換照片" disabled={!onUpdateImage} style={[styles.lightboxReplaceButton, !onUpdateImage && styles.lightboxSearchButtonDisabled]} onPress={() => { setManualPhotoError(null); setPhotoSuccess(null); setPhotoActionsVisible(true); }}><Text style={styles.lightboxReplaceText}>🔄 更換照片</Text></Pressable> : <>
