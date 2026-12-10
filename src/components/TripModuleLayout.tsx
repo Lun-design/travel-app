@@ -59,16 +59,24 @@ export function TripModuleLayout({ active, title, eyebrow = 'TRAVEL JOURNAL', ch
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.heading}>
-          <View style={styles.headingCopy}>
-            <Text style={styles.eyebrow}>{eyebrow}</Text>
-            <Text style={styles.title}>{title}</Text>
+          <View pointerEvents="none" style={styles.heroOrb} />
+          <View style={styles.headingTop}>
+            <View style={styles.headingCopy}>
+              <Text style={styles.eyebrow}>{eyebrow}</Text>
+              <Text style={styles.title}>{title}</Text>
+            </View>
+            <View style={styles.mascotBadge}><PuppyMascot puppy="-1" size={54} accessibilityLabel="小狗旅行夥伴" /></View>
           </View>
-          <PuppyMascot puppy="-1" size={42} accessibilityLabel="小狗旅行夥伴" />
+          {context ? <View style={styles.heroFooter}>
+            <View style={styles.tripSummary}>
+              <Text numberOfLines={1} style={styles.tripName}>{context.trip.destination || context.trip.title}</Text>
+              <Text style={styles.tripDates}>{context.trip.start_date}  —  {context.trip.end_date}</Text>
+            </View>
+            {trips.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`目前行程：${context.trip.title}，點擊切換`} style={styles.tripPicker} onPress={() => setTripPickerVisible(true)}>
+              <Text style={styles.tripPickerLabel}>切換旅程</Text><Text style={styles.tripPickerValue}>⌄</Text>
+            </Pressable> : null}
+          </View> : null}
         </View>
-
-        {trips.length > 1 && context ? <Pressable accessibilityRole="button" accessibilityLabel={`目前行程：${context.trip.title}，點擊切換`} style={styles.tripPicker} onPress={() => setTripPickerVisible(true)}>
-          <Text style={styles.tripPickerLabel}>目前行程</Text><Text style={styles.tripPickerValue}>{context.trip.title}　⌄</Text>
-        </Pressable> : null}
 
         {!selectedTripId && !tripListError ? <View style={styles.stateCard}>
           <PuppyMascot puppy="journal-reading" size={82} accessibilityLabel="小狗正在等你建立旅程" />
@@ -99,14 +107,21 @@ export function TripModuleLayout({ active, title, eyebrow = 'TRAVEL JOURNAL', ch
 
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0, backgroundColor: EDITORIAL_COLORS.oat },
-  content: { width: '100%', maxWidth: EDITORIAL_LAYOUT.contentMaxWidth, alignSelf: 'center', paddingHorizontal: EDITORIAL_LAYOUT.pageGutter, paddingTop: 18, paddingBottom: 132, gap: EDITORIAL_LAYOUT.sectionGap },
-  heading: { minHeight: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: EDITORIAL_COLORS.line },
+  content: { width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: EDITORIAL_LAYOUT.pageGutter, paddingTop: 18, paddingBottom: 132, gap: 18 },
+  heading: { minHeight: 174, justifyContent: 'space-between', overflow: 'hidden', paddingHorizontal: 22, paddingTop: 20, paddingBottom: 18, borderRadius: 26, backgroundColor: EDITORIAL_COLORS.charcoal },
+  heroOrb: { position: 'absolute', width: 240, height: 240, top: -116, right: -38, borderRadius: 120, backgroundColor: 'rgba(164,95,60,0.34)' },
+  headingTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
   headingCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { color: EDITORIAL_COLORS.terracotta, fontSize: 9, letterSpacing: 1.6, fontWeight: '900' },
-  title: { color: EDITORIAL_COLORS.charcoal, fontSize: 25, lineHeight: 31, fontWeight: '900', marginTop: 2, letterSpacing: -0.5 },
-  tripPicker: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 13, borderRadius: 12, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
-  tripPickerLabel: { color: EDITORIAL_COLORS.taupe, fontSize: 12 },
-  tripPickerValue: { color: EDITORIAL_COLORS.charcoal, fontSize: 13, fontWeight: '800' },
+  eyebrow: { color: '#D8B79A', fontSize: 10, letterSpacing: 2, fontWeight: '900' },
+  title: { color: EDITORIAL_COLORS.paper, fontSize: 32, lineHeight: 40, fontWeight: '900', marginTop: 6, letterSpacing: -0.7 },
+  mascotBadge: { width: 70, height: 70, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(255,253,248,0.12)', borderWidth: 1, borderColor: 'rgba(255,253,248,0.18)' },
+  heroFooter: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
+  tripSummary: { flex: 1, minWidth: 0, gap: 3 },
+  tripName: { color: EDITORIAL_COLORS.paper, fontSize: 14, fontWeight: '800' },
+  tripDates: { color: '#C8C1B5', fontSize: 11, letterSpacing: 0.2 },
+  tripPicker: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,253,248,0.24)', backgroundColor: 'rgba(255,253,248,0.1)' },
+  tripPickerLabel: { color: EDITORIAL_COLORS.paper, fontSize: 11, fontWeight: '700' },
+  tripPickerValue: { color: EDITORIAL_COLORS.paper, fontSize: 15, fontWeight: '900' },
   stateCard: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 22, borderRadius: 16, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
   stateTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 19, fontWeight: '800' },
   stateCopy: { color: EDITORIAL_COLORS.taupe, textAlign: 'center', lineHeight: 19 },

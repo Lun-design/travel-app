@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TripModuleLayout, type TripModuleContext } from '@/components/TripModuleLayout';
 import { EDITORIAL_COLORS } from '@/lib/theme';
@@ -8,6 +9,13 @@ import { filterGlobalRecommendationsByDestination, searchDynamicRecommendationsP
 type GuideCategory = '景點' | '美食' | '逛街' | '交通' | '收藏';
 type GuideFilter = '全部' | '自然' | '文化歷史' | '城市景觀' | '休閒';
 const GUIDE_CATEGORIES: GuideCategory[] = ['景點', '美食', '逛街', '交通', '收藏'];
+const GUIDE_CATEGORY_ICONS = [
+  { ios: 'mappin.and.ellipse', android: 'place' },
+  { ios: 'fork.knife', android: 'restaurant' },
+  { ios: 'bag', android: 'shopping_bag' },
+  { ios: 'airplane', android: 'flight' },
+  { ios: 'bookmark', android: 'bookmark' },
+] as const;
 const GUIDE_FILTERS: GuideFilter[] = ['全部', '自然', '文化歷史', '城市景觀', '休閒'];
 const CATEGORY_THEME: Partial<Record<Exclude<GuideCategory, '收藏'>, RecommendationThemeId>> = {
   景點: 'must-see', 美食: 'food',
@@ -174,7 +182,10 @@ function GuidePanel({ context }: { context: TripModuleContext }) {
 
   const visibleResults = results.filter((place) => filter === '全部' || matchesFilter(place, filter));
   return <View style={styles.content}>
-    <View style={styles.categories}>{GUIDE_CATEGORIES.map((value, index) => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: category === value }} onPress={() => { setCategory(value); setFilter('全部'); }} style={[styles.category, category === value && styles.categoryActive]}><Text style={[styles.categoryIcon, category === value && styles.categoryTextActive]}>{['⌂', '♨', '▱', '✈', '♧'][index]}</Text><Text style={[styles.categoryText, category === value && styles.categoryTextActive]}>{value}</Text></Pressable>)}</View>
+    <View style={styles.categories}>{GUIDE_CATEGORIES.map((value, index) => {
+      const icon = GUIDE_CATEGORY_ICONS[index];
+      return <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: category === value }} onPress={() => { setCategory(value); setFilter('全部'); }} style={[styles.category, category === value && styles.categoryActive]}><SymbolView name={{ ios: icon.ios, android: icon.android, web: icon.android }} size={21} tintColor={category === value ? EDITORIAL_COLORS.paper : EDITORIAL_COLORS.taupe} fallback={<Text style={[styles.categoryIcon, category === value && styles.categoryTextActive]}>{['⌖', '♨', '▱', '✈', '♡'][index]}</Text>} /><Text style={[styles.categoryText, category === value && styles.categoryTextActive]}>{value}</Text></Pressable>;
+    })}</View>
     <View style={styles.searchRow}><TextInput style={styles.searchInput} value={query} onChangeText={setQuery} onSubmitEditing={() => void search()} placeholder="地點、區域或關鍵字" placeholderTextColor={EDITORIAL_COLORS.taupe} returnKeyType="search" /><Pressable accessibilityRole="button" style={styles.searchButton} onPress={() => void search()}><Text style={styles.searchButtonText}>{searching ? '…' : '搜尋'}</Text></Pressable></View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>{GUIDE_FILTERS.map((value) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)} style={[styles.filter, filter === value && styles.filterActive]}><Text style={[styles.filterText, filter === value && styles.filterTextActive]}>{value}</Text></Pressable>)}</ScrollView>
     {category === '收藏' ? <>
@@ -215,39 +226,39 @@ export default function GuideScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12 },
-  categories: { flexDirection: 'row', gap: 7, padding: 4, borderRadius: 17, backgroundColor: EDITORIAL_COLORS.sand },
-  category: { flex: 1, minWidth: 0, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 13, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'transparent' },
-  categoryActive: { backgroundColor: EDITORIAL_COLORS.paper, borderColor: EDITORIAL_COLORS.line, borderWidth: 1, boxShadow: '0px 2px 7px rgba(53,39,27,0.08)' },
+  content: { gap: 15 },
+  categories: { flexDirection: 'row', gap: 8 },
+  category: { flex: 1, minWidth: 0, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 17, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
+  categoryActive: { backgroundColor: EDITORIAL_COLORS.charcoal, borderColor: EDITORIAL_COLORS.charcoal },
   categoryIcon: { color: EDITORIAL_COLORS.taupe, fontSize: 19, lineHeight: 22 },
   categoryText: { color: EDITORIAL_COLORS.taupe, fontSize: 10, fontWeight: '700' },
-  categoryTextActive: { color: EDITORIAL_COLORS.charcoal },
-  searchRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  searchInput: { flex: 1, minWidth: 0, minHeight: 54, paddingHorizontal: 16, borderRadius: 15, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, color: EDITORIAL_COLORS.charcoal, fontSize: 15 },
-  searchButton: { minWidth: 74, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: EDITORIAL_COLORS.terracotta },
+  categoryTextActive: { color: EDITORIAL_COLORS.paper },
+  searchRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 56, paddingHorizontal: 18, borderRadius: 17, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, color: EDITORIAL_COLORS.charcoal, fontSize: 16, boxShadow: '0px 3px 12px rgba(53,39,27,0.04)' },
+  searchButton: { minWidth: 82, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: EDITORIAL_COLORS.terracotta },
   searchButtonText: { color: EDITORIAL_COLORS.paper, fontWeight: '800' },
   filterRow: { gap: 6, paddingVertical: 2 },
   filter: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 999, backgroundColor: EDITORIAL_COLORS.sand },
   filterActive: { backgroundColor: EDITORIAL_COLORS.terracottaSoft },
   filterText: { color: EDITORIAL_COLORS.taupe, fontSize: 11, fontWeight: '700' },
   filterTextActive: { color: EDITORIAL_COLORS.charcoal },
-  sectionTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 16, fontWeight: '800', marginTop: 4 },
-  placeCard: { padding: 15, borderRadius: 19, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, gap: 10, boxShadow: '0px 3px 12px rgba(53,39,27,0.05)' },
+  sectionTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 20, lineHeight: 27, fontWeight: '900', marginTop: 4, letterSpacing: -0.35 },
+  placeCard: { padding: 17, borderRadius: 22, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, gap: 12, boxShadow: '0px 7px 20px rgba(53,39,27,0.06)' },
   placeTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   placeTitle: { flex: 1, color: EDITORIAL_COLORS.charcoal, fontSize: 18, lineHeight: 24, fontWeight: '900', letterSpacing: -0.2 },
   bookmark: { fontSize: 20, color: EDITORIAL_COLORS.charcoal, paddingHorizontal: 5 },
-  placeMain: { flexDirection: 'row', gap: 8 },
-  placeImage: { width: 90, minHeight: 98, borderRadius: 13, backgroundColor: EDITORIAL_COLORS.sand },
+  placeMain: { flexDirection: 'row', gap: 12 },
+  placeImage: { width: 112, minHeight: 116, borderRadius: 16, backgroundColor: EDITORIAL_COLORS.sand },
   noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 3 },
   noPhotoIcon: { color: EDITORIAL_COLORS.taupe, fontSize: 22 },
   noPhotoText: { color: EDITORIAL_COLORS.taupe, fontSize: 9 },
-  metrics: { flex: 1, flexDirection: 'row', borderRadius: 13, backgroundColor: EDITORIAL_COLORS.oat, overflow: 'hidden' },
+  metrics: { flex: 1, flexDirection: 'row', borderRadius: 16, backgroundColor: EDITORIAL_COLORS.oat, overflow: 'hidden' },
   metric: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 2, borderRightWidth: 1, borderRightColor: EDITORIAL_COLORS.line },
   metricValue: { color: EDITORIAL_COLORS.charcoal, fontSize: 11, fontWeight: '800', textAlign: 'center' },
   metricLabel: { color: EDITORIAL_COLORS.taupe, fontSize: 9, textAlign: 'center' },
   address: { color: EDITORIAL_COLORS.taupe, fontSize: 11, lineHeight: 16 },
-  placeActions: { flexDirection: 'row', alignItems: 'center', gap: 5, borderTopWidth: 1, borderTopColor: EDITORIAL_COLORS.line, paddingTop: 7 },
-  cardAction: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: EDITORIAL_COLORS.oat },
+  placeActions: { flexDirection: 'row', alignItems: 'center', gap: 7, borderTopWidth: 1, borderTopColor: EDITORIAL_COLORS.line, paddingTop: 11 },
+  cardAction: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: EDITORIAL_COLORS.oat },
   primaryCardAction: { backgroundColor: EDITORIAL_COLORS.terracotta },
   actionText: { color: EDITORIAL_COLORS.charcoal, fontSize: 10, fontWeight: '700' },
   primaryText: { color: EDITORIAL_COLORS.paper, fontSize: 10, fontWeight: '800' },

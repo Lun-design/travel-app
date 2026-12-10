@@ -3,6 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import type { Trip, TripMemberWithProfile } from '@/lib/trips';
 import type { AppTheme, ThemeMode } from '@/lib/theme';
+import { EDITORIAL_COLORS } from '@/lib/theme';
 import { PuppyMascot } from '@/components/PuppyMascot';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import type { Profile } from '@/lib/profiles';
@@ -36,6 +37,8 @@ const HEADER_AVATAR_LIMIT = 4;
 
 export function TripDetailHeader({ trip, members, userId, theme, themeMode, insets, onBack, onInvite, onThemeModeChange, onSettings, onShare, onSearch, profile, onProfile, compact = false, syncLabel }: Props) {
   const palette = getTripJournalPalette(theme);
+  const heroText = theme.isDark ? theme.colors.text : EDITORIAL_COLORS.paper;
+  const heroMuted = theme.isDark ? theme.colors.muted : '#D8D1C5';
   const [selectedMemberId, setSelectedMemberId] = React.useState<string | null>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const pendingAction = React.useRef<(() => void) | null>(null);
@@ -58,18 +61,18 @@ export function TripDetailHeader({ trip, members, userId, theme, themeMode, inse
     if (Platform.OS !== 'ios') action();
   }
   function showMember(id: string) { act(() => setSelectedMemberId(id)); }
-  return <View style={[styles.header, compact && styles.compactHeader, { paddingTop: insets.top }]}>
-    <View style={[styles.titleRow, { borderBottomColor: palette.line }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="返回我的行程" style={styles.iconButton} onPress={onBack}><JournalIcon name="back" color={palette.accent} /></Pressable>
+  return <View style={[styles.header, compact && styles.compactHeader, { paddingTop: insets.top, backgroundColor: theme.isDark ? theme.colors.surface : EDITORIAL_COLORS.charcoal }]}>
+    <View style={[styles.titleRow, { borderBottomColor: theme.isDark ? theme.colors.border : 'rgba(255,253,248,0.16)' }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="返回我的行程" style={[styles.iconButton, styles.headerIconButton]} onPress={onBack}><JournalIcon name="back" color={heroText} /></Pressable>
       <View style={styles.titleCopy}>
-        <View style={styles.kickerRow}><Text numberOfLines={1} style={[styles.kicker, { color: palette.accentText, flexShrink: 1 }]}>小狗的旅行手帳</Text>{syncLabel ? <Text accessibilityLiveRegion="polite" style={[styles.kicker, { color: palette.muted }]}>{syncLabel}</Text> : null}</View>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, compact && styles.compactTitle, { color: palette.ink }]}>{trip.title}</Text>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.destination, { color: palette.muted }]}>{trip.destination} · {trip.start_date} – {trip.end_date}</Text>
+        <View style={styles.kickerRow}><Text numberOfLines={1} style={[styles.kicker, { color: theme.isDark ? palette.accentText : '#D8B79A', flexShrink: 1 }]}>小狗的旅行手帳</Text>{syncLabel ? <Text accessibilityLiveRegion="polite" style={[styles.kicker, { color: heroMuted }]}>{syncLabel}</Text> : null}</View>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, compact && styles.compactTitle, { color: heroText }]}>{trip.title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.destination, { color: heroMuted }]}>{trip.destination} · {trip.start_date} – {trip.end_date}</Text>
       </View>
       <View testID="journal-header-art" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.mascot}><PuppyMascot puppy="journal-together" size={compact ? 76 : 106} /></View>
       <View style={[styles.headerActions, compact && styles.compactActions]}>
-        {onSearch ? <Pressable accessibilityRole="button" accessibilityLabel="搜尋此行程" style={[styles.iconButton, { backgroundColor: palette.paper }]} onPress={onSearch}><JournalIcon name="search" color={palette.accent} /></Pressable> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="開啟行程選單" accessibilityState={{ expanded: menuOpen }} style={[styles.iconButton, { backgroundColor: palette.paper }]} onPress={() => setMenuOpen(true)}><JournalIcon name="more" color={palette.accent} /></Pressable>
+        {onSearch ? <Pressable accessibilityRole="button" accessibilityLabel="搜尋此行程" style={[styles.iconButton, styles.headerIconButton]} onPress={onSearch}><JournalIcon name="search" color={heroText} /></Pressable> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel="開啟行程選單" accessibilityState={{ expanded: menuOpen }} style={[styles.iconButton, styles.headerIconButton]} onPress={() => setMenuOpen(true)}><JournalIcon name="more" color={heroText} /></Pressable>
       </View>
     </View>
     <Modal testID="trip-management-menu" visible={menuOpen} transparent animationType="fade" onDismiss={finishDismissal} onRequestClose={() => setMenuOpen(false)}>
@@ -99,19 +102,20 @@ export function TripDetailHeader({ trip, members, userId, theme, themeMode, inse
 }
 
 const styles = StyleSheet.create({
-  header: { width: '100%', maxWidth: '100%', marginBottom: 6, flexShrink: 0 },
+  header: { width: '100%', maxWidth: '100%', marginBottom: 14, flexShrink: 0, paddingHorizontal: 16, borderRadius: 24, overflow: 'hidden' },
   compactHeader: { marginBottom: 6 },
-  titleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, minHeight: 76, paddingBottom: 8, borderBottomWidth: 1 },
+  titleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0, minHeight: 104, paddingBottom: 12, borderBottomWidth: 1 },
   titleCopy: { flex: 1, minWidth: 0 },
   mascot: { flexShrink: 0, alignSelf: 'center' },
-  headerActions: { flexDirection: 'row', gap: 4, flexShrink: 0 },
-  compactActions: { flexDirection: 'column', gap: 0 },
-  iconButton: { width: 44, minHeight: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  kicker: { fontSize: 9, fontWeight: '600', letterSpacing: 1, marginBottom: 3 },
+  headerActions: { flexDirection: 'row', gap: 7, flexShrink: 0 },
+  compactActions: { flexDirection: 'column', gap: 4 },
+  iconButton: { width: 44, minHeight: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
+  headerIconButton: { backgroundColor: 'rgba(255,253,248,0.12)', borderWidth: 1, borderColor: 'rgba(255,253,248,0.18)' },
+  kicker: { fontSize: 9, fontWeight: '800', letterSpacing: 1.3, marginBottom: 3 },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { fontSize: 30, fontWeight: '800', letterSpacing: 0.1, fontFamily: Platform.OS === 'web' ? 'Georgia, "PMingLiU", serif' : undefined },
-  compactTitle: { fontSize: 22 },
-  destination: { fontSize: 11, marginTop: 4, letterSpacing: 0.1 },
+  title: { fontSize: 30, fontWeight: '900', letterSpacing: -0.5, fontFamily: Platform.OS === 'web' ? 'Georgia, "PMingLiU", serif' : undefined },
+  compactTitle: { fontSize: 23 },
+  destination: { fontSize: 11, marginTop: 5, letterSpacing: 0.1 },
   members: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   memberButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   menuOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },

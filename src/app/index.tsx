@@ -1,6 +1,6 @@
 import { Link, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, ImageBackground, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, ImageBackground, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { createTrip, deleteTrip, leaveTrip, listTripsWithMembers, updateTrip, type Trip, type TripMemberWithProfile } from '@/lib/trips';
 import { tripManagementAction } from '@/lib/trip-list';
@@ -17,10 +17,16 @@ import { cloneTripById } from '@/lib/trip-cloning';
 import { AppBottomNavigation } from '@/components/AppBottomNavigation';
 
 const HOME_AVATAR_LIMIT = 4;
-const TRIP_COVER_URL = 'https://images.unsplash.com/photo-1500534623283-312aade485b7?w=1200';
+const TRIP_COVER_URLS = [
+  'https://images.unsplash.com/photo-1500534623283-312aade485b7?w=1200',
+  'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1200',
+  'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=1200',
+];
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const columns = width >= 900 ? 2 : 1;
   const [trips, setTrips] = useState<Trip[]>([]);
   const [members, setMembers] = useState<Record<string, TripMemberWithProfile[]>>({});
   const [loading, setLoading] = useState(true);
@@ -165,31 +171,32 @@ export default function HomeScreen() {
       <Text style={styles.muted}>建立行程，和旅伴一起開始規劃。</Text>
       <Pressable style={styles.primary} onPress={() => setCreateVisible(true)}><Text style={styles.white}>＋ 建立行程</Text></Pressable>
     </View> : <FlatList
+      key={columns}
+      numColumns={columns}
+      columnWrapperStyle={columns === 2 ? styles.listRow : undefined}
       contentContainerStyle={styles.list}
       data={trips}
       keyExtractor={(trip) => trip.id}
-      renderItem={({ item }) => {
-        const membership = members[item.id]?.find((member) => member.user_id === userId);
-        const action = tripManagementAction(membership?.role);
+      renderItem={({ item, index }) => {
         const isActionBusy = tripActionBusyId === item.id;
-        return <View style={styles.cardWrap}>
-          <Link href={`/trips/${item.id}`} asChild>
-            <Pressable style={styles.card}>
-              <ImageBackground source={{ uri: TRIP_COVER_URL }} imageStyle={styles.coverImage} style={styles.cover}>
+        return <View style={[styles.cardWrap, columns === 2 && styles.gridCardWrap]}>
+          <View style={styles.card}>
+            <Link href={`/trips/${item.id}`} asChild>
+            <Pressable>
+              <ImageBackground source={{ uri: TRIP_COVER_URLS[index % TRIP_COVER_URLS.length] }} imageStyle={styles.coverImage} style={styles.cover}>
                 <View style={styles.overlay}>
                   <Text style={styles.countdown}>{tripStatusLabel(item.start_date, item.end_date)}</Text>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text style={styles.cardDestination}>{item.destination}</Text>
+                  <Text numberOfLines={1} style={styles.cardTitle}>{item.title}</Text>
+                  <Text numberOfLines={1} style={styles.cardDestination}>{item.destination}</Text>
                 </View>
               </ImageBackground>
               <View style={styles.cardInfo}>
-                <Text style={styles.date}>{item.start_date} ～ {item.end_date}</Text>
+                <Text style={styles.date}>{item.start_date} — {item.end_date}</Text>
                 <View style={styles.avatarGroup}>{(members[item.id] ?? []).slice(0, HOME_AVATAR_LIMIT).map((member, index) => <View key={member.user_id} style={[styles.avatar, { marginLeft: index ? -9 : 0 }]}><ProfileAvatar profile={member.profile} userId={member.user_id} size={30} /></View>)}<Text style={styles.memberCount}>{members[item.id]?.length ?? 0} 位旅伴</Text></View>
               </View>
             </Pressable>
           </Link>
-          <View style={styles.cardActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`管理行程：${item.title}`} style={styles.manageButton} onPress={() => setManagingTrip(item)} disabled={isActionBusy}><Text style={styles.manageButtonText}>•••　行程管理</Text></Pressable>
+          <View style={styles.cardActions}><Pressable accessibilityRole="button" accessibilityLabel={`管理行程：${item.title}`} style={styles.manageButton} onPress={() => setManagingTrip(item)} disabled={isActionBusy}><Text style={styles.manageButtonText}>••• 管理行程</Text></Pressable></View>
           </View>
         </View>;
       }}
@@ -216,36 +223,38 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', maxWidth: 1120, alignSelf: 'center', backgroundColor: EDITORIAL_COLORS.oat, paddingHorizontal: 22, paddingTop: 24, paddingBottom: 92 },
+  container: { flex: 1, width: '100%', maxWidth: 1320, alignSelf: 'center', backgroundColor: EDITORIAL_COLORS.oat, paddingHorizontal: 24, paddingTop: 26, paddingBottom: 112 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: EDITORIAL_COLORS.oat, paddingBottom: 90 },
   loadingText: { color: EDITORIAL_COLORS.taupe, marginTop: 10 },
-  header: { marginBottom: 22, gap: 8, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: EDITORIAL_COLORS.line },
+  header: { marginBottom: 24, gap: 14, paddingHorizontal: 22, paddingTop: 18, paddingBottom: 16, borderRadius: 26, backgroundColor: EDITORIAL_COLORS.charcoal, overflow: 'hidden' },
   headerTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  eyebrow: { fontSize: 11, letterSpacing: 2, color: EDITORIAL_COLORS.taupe, fontWeight: '700' },
-  title: { fontSize: 32, lineHeight: 39, color: EDITORIAL_COLORS.charcoal, fontWeight: '900', marginTop: 3, letterSpacing: -0.8 },
-  primary: { backgroundColor: EDITORIAL_COLORS.terracotta, borderRadius: 12, minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 11 },
+  eyebrow: { fontSize: 10, letterSpacing: 2, color: '#D8B79A', fontWeight: '900' },
+  title: { fontSize: 34, lineHeight: 42, color: EDITORIAL_COLORS.paper, fontWeight: '900', marginTop: 5, letterSpacing: -0.8 },
+  primary: { backgroundColor: EDITORIAL_COLORS.terracotta, borderRadius: 14, minHeight: 48, justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 11 },
   utilityActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 12 },
-  utilityButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  link: { color: EDITORIAL_COLORS.terracotta, fontWeight: '700' },
-  profileButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  list: { gap: 18, paddingBottom: 124 },
-  cardWrap: { gap: 8 },
-  card: { borderRadius: 22, backgroundColor: EDITORIAL_COLORS.paper, overflow: 'hidden', borderWidth: 1, borderColor: EDITORIAL_COLORS.line, boxShadow: '0px 5px 18px rgba(53,39,27,0.07)' },
-  cover: { height: 166, justifyContent: 'flex-end' },
+  utilityButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, backgroundColor: 'rgba(255,253,248,0.1)' },
+  link: { color: EDITORIAL_COLORS.paper, fontWeight: '700', fontSize: 12 },
+  profileButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(255,253,248,0.1)' },
+  list: { gap: 20, paddingBottom: 124 },
+  listRow: { gap: 20 },
+  cardWrap: { width: '100%' },
+  gridCardWrap: { flex: 1, minWidth: 0, width: 'auto' },
+  card: { borderRadius: 24, backgroundColor: EDITORIAL_COLORS.paper, overflow: 'hidden', borderWidth: 1, borderColor: EDITORIAL_COLORS.line, boxShadow: '0px 8px 24px rgba(53,39,27,0.09)' },
+  cover: { height: 208, justifyContent: 'flex-end' },
   coverImage: { borderTopLeftRadius: 22, borderTopRightRadius: 22 },
-  overlay: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: 'rgba(31,31,31,.42)' },
-  countdown: { alignSelf: 'flex-start', color: EDITORIAL_COLORS.paper, backgroundColor: EDITORIAL_COLORS.terracotta, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, fontWeight: '700', fontSize: 12, marginBottom: 6 },
-  cardTitle: { color: EDITORIAL_COLORS.paper, fontSize: 21, fontWeight: '800', letterSpacing: -0.3 },
-  cardDestination: { color: '#EEE9DF', fontSize: 14, marginTop: 2 },
-  cardInfo: { paddingHorizontal: 17, paddingVertical: 14, gap: 9 },
-  date: { color: EDITORIAL_COLORS.charcoal, fontSize: 13, fontWeight: '700' },
+  overlay: { paddingHorizontal: 20, paddingVertical: 18, backgroundColor: 'rgba(31,31,31,.48)' },
+  countdown: { alignSelf: 'flex-start', color: EDITORIAL_COLORS.paper, backgroundColor: EDITORIAL_COLORS.terracotta, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, fontWeight: '800', fontSize: 11, marginBottom: 9 },
+  cardTitle: { color: EDITORIAL_COLORS.paper, fontSize: 24, fontWeight: '900', letterSpacing: -0.4 },
+  cardDestination: { color: '#EEE9DF', fontSize: 14, marginTop: 4 },
+  cardInfo: { paddingHorizontal: 18, paddingVertical: 15, gap: 11 },
+  cardActions: { alignItems: 'flex-end', paddingHorizontal: 18, paddingBottom: 14 },
+  date: { flex: 1, color: EDITORIAL_COLORS.charcoal, fontSize: 13, fontWeight: '800' },
   avatarGroup: { flexDirection: 'row', alignItems: 'center' },
   avatar: { borderRadius: 17, borderWidth: 2, borderColor: EDITORIAL_COLORS.paper, overflow: 'hidden' },
   memberCount: { marginLeft: 8, color: EDITORIAL_COLORS.taupe, fontSize: 13 },
-  cardActions: { flexDirection: 'row', justifyContent: 'flex-end' },
-  manageButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: EDITORIAL_COLORS.sand },
-  manageButtonText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
+  manageButton: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 999, backgroundColor: EDITORIAL_COLORS.sand },
+  manageButtonText: { color: EDITORIAL_COLORS.charcoal, fontSize: 11, fontWeight: '800' },
   actionBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: 'rgba(31,31,31,.35)' },
   actionMenu: { width: '100%', maxWidth: 380, gap: 5, padding: 16, borderRadius: 18, backgroundColor: EDITORIAL_COLORS.paper },
   actionMenuTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 17, fontWeight: '900', paddingHorizontal: 10, paddingVertical: 8 },

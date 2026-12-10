@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TripModuleLayout, type TripModuleContext } from '@/components/TripModuleLayout';
 import { UserProfileModal } from '@/components/UserProfileModal';
@@ -14,11 +15,11 @@ function MoreTools({ context }: { context: TripModuleContext }) {
   return <View style={styles.content}>
     <Text style={styles.description}>帳號、旅伴分享與同步狀態都和目前行程連動。</Text>
     <Pressable accessibilityRole="button" onPress={() => setProfileOpen(true)} style={styles.item}>
-      <View style={styles.icon}><Text style={styles.iconText}>☺</Text></View>
+      <View style={styles.icon}><SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} size={23} tintColor={EDITORIAL_COLORS.paper} fallback={<Text style={styles.iconText}>☺</Text>} /></View>
       <View style={styles.itemCopy}><Text style={styles.itemTitle}>個人資料</Text><Text style={styles.copy}>管理名稱與個人頭像</Text></View><Text style={styles.chevron}>›</Text>
     </Pressable>
     <Pressable accessibilityRole="button" onPress={() => setShareOpen(true)} style={styles.item}>
-      <View style={styles.icon}><Text style={styles.iconText}>↗</Text></View>
+      <View style={styles.icon}><SymbolView name={{ ios: 'person.2', android: 'group', web: 'group' }} size={23} tintColor={EDITORIAL_COLORS.paper} fallback={<Text style={styles.iconText}>↗</Text>} /></View>
       <View style={styles.itemCopy}><Text style={styles.itemTitle}>共享旅程</Text><Text style={styles.copy}>建立可分享的旅程連結</Text></View><Text style={styles.chevron}>›</Text>
     </Pressable>
     <View style={styles.syncCard}>
@@ -36,15 +37,15 @@ export default function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12 },
-  description: { color: EDITORIAL_COLORS.taupe, fontSize: 13, lineHeight: 19, paddingHorizontal: 2, marginBottom: 2 },
-  item: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 18, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
-  icon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: EDITORIAL_COLORS.terracottaSoft },
+  content: { gap: 0, overflow: 'hidden', paddingHorizontal: 18, borderRadius: 24, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
+  description: { color: EDITORIAL_COLORS.taupe, fontSize: 13, lineHeight: 19, paddingTop: 18, paddingBottom: 10 },
+  item: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: EDITORIAL_COLORS.line },
+  icon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: EDITORIAL_COLORS.charcoal },
   iconText: { fontSize: 20, color: EDITORIAL_COLORS.charcoal },
   itemCopy: { flex: 1 },
   itemTitle: { fontSize: 15, fontWeight: '900', color: EDITORIAL_COLORS.charcoal },
   copy: { fontSize: 11, color: EDITORIAL_COLORS.taupe, marginTop: 3 },
   chevron: { fontSize: 22, color: EDITORIAL_COLORS.taupe },
-  syncCard: { gap: 10, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
+  syncCard: { gap: 12, marginTop: 18, padding: 18, borderRadius: 22, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.terracottaSoft },
   footer: { color: EDITORIAL_COLORS.taupe, fontSize: 11, lineHeight: 17, paddingHorizontal: 2 },
 });

@@ -18,14 +18,14 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system'];
 
 export const EDITORIAL_COLORS = {
-  oat: '#F8F6F0',
-  paper: '#FFFDF8',
-  sand: '#F1EEE6',
-  charcoal: '#1F1F1F',
-  taupe: '#746F64',
-  line: '#E5E2D9',
-  terracotta: '#9A6A45',
-  terracottaSoft: '#F1E4D8',
+  oat: '#F6F2EA',
+  paper: '#FFFEFC',
+  sand: '#EEE9E0',
+  charcoal: '#262522',
+  taupe: '#716B61',
+  line: '#E2DCD1',
+  terracotta: '#A45F3C',
+  terracottaSoft: '#F2E2D5',
   amberSoft: '#F5EBDD',
   amberText: '#8A5A32',
   dangerSoft: '#F4E1DC',
@@ -37,11 +37,11 @@ export const EDITORIAL_COLORS = {
 // palette warm without making the mobile view feel heavy.
 
 export const EDITORIAL_LAYOUT = {
-  contentMaxWidth: 980,
-  pageGutter: 20,
-  sectionGap: 14,
-  cardRadius: 18,
-  controlRadius: 13,
+  contentMaxWidth: 1180,
+  pageGutter: 22,
+  sectionGap: 18,
+  cardRadius: 22,
+  controlRadius: 15,
   touchTarget: 44,
 } as const;
 

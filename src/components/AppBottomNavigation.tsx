@@ -33,11 +33,11 @@ export function AppBottomNavigation({ active, tripId }: { active: AppDestination
     router.navigate({ pathname: destination.route as '/guide' | '/shopping' | '/journal' | '/preparation', params: tripId ? { tripId } : {} });
   }
   return <View style={[styles.position, { bottom: Math.max(insets.bottom, 8) + 7 }]}>
-    <View accessibilityRole="tablist" accessibilityLabel="主要導覽" style={styles.bar}>
+    <View accessibilityRole="tablist" accessibilityLabel="主要導覽" style={[styles.bar, width < 380 && styles.smallBar]}>
       {DESTINATIONS.map((destination) => {
         const selected = destination.key === active;
         return <Pressable key={destination.key} accessibilityRole="tab" accessibilityLabel={destination.label} accessibilityState={{ selected }} onPress={() => navigate(destination)} style={({ pressed }) => [styles.tab, selected && styles.selectedTab, pressed && styles.pressed]}>
-          <SymbolView name={{ ios: destination.ios, android: destination.material, web: destination.material }} size={compact ? 18 : 20} tintColor={selected ? EDITORIAL_COLORS.paper : EDITORIAL_COLORS.charcoal} fallback={<Text style={[styles.fallbackIcon, selected && styles.selectedText]}>{destination.label.slice(0, 1)}</Text>} />
+          <SymbolView name={{ ios: destination.ios, android: destination.material, web: destination.material }} size={compact ? 19 : 22} tintColor={selected ? EDITORIAL_COLORS.paper : EDITORIAL_COLORS.charcoal} fallback={<Text style={[styles.fallbackIcon, selected && styles.selectedText]}>{destination.label.slice(0, 1)}</Text>} />
           <Text numberOfLines={1} style={[styles.label, compact && styles.compactLabel, selected && styles.selectedText]}>{destination.label}</Text>
         </Pressable>;
       })}
@@ -46,12 +46,12 @@ export function AppBottomNavigation({ active, tripId }: { active: AppDestination
 }
 const styles = StyleSheet.create({
   position: { position: 'absolute', left: 8, right: 8, zIndex: 100, alignItems: 'center' },
-  bar: { width: '100%', maxWidth: 800, minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 7, paddingVertical: 7, borderRadius: 24, borderWidth: 1, borderColor: '#E7E0D7', backgroundColor: 'rgba(255,253,248,0.98)', boxShadow: '0px 8px 24px rgba(53,39,27,0.16)' },
-  tab: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 17, paddingHorizontal: 1 },
-  compactTab: { minHeight: 52, borderRadius: 15 },
-  selectedTab: { backgroundColor: EDITORIAL_COLORS.charcoal, maxWidth: 82, flexGrow: 1.18 },
+  bar: { width: '100%', maxWidth: 920, minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8, paddingVertical: 8, borderRadius: 25, borderWidth: 1, borderColor: '#E7E0D7', backgroundColor: 'rgba(255,253,248,0.98)', boxShadow: '0px 9px 28px rgba(53,39,27,0.18)' },
+  smallBar: { minHeight: 68, paddingHorizontal: 3, borderRadius: 22 },
+  tab: { flex: 1, minWidth: 0, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 18, paddingHorizontal: 1 },
+  selectedTab: { backgroundColor: EDITORIAL_COLORS.terracotta, maxWidth: 96, flexGrow: 1.22 },
   fallbackIcon: { fontSize: 18, lineHeight: 22, fontWeight: '700', color: EDITORIAL_COLORS.charcoal },
-  label: { color: EDITORIAL_COLORS.charcoal, fontSize: 10, lineHeight: 14, fontWeight: '700' },
+  label: { color: EDITORIAL_COLORS.charcoal, fontSize: 11, lineHeight: 15, fontWeight: '800' },
   compactLabel: { fontSize: 9, lineHeight: 12 },
   selectedText: { color: EDITORIAL_COLORS.paper },
   pressed: { opacity: 0.76 },

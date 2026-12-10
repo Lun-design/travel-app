@@ -184,18 +184,19 @@ export function TimelinePanel({ trip, day, days, items, visibleItems, themeMode,
     {showOptimizationSuggestion ? <Text accessibilityRole="text" style={styles.optimizationSuggestion}>{conflictMinutes > 0 ? `⚠️ 今日有 ${conflictMinutes} 分鐘時間衝突，建議最佳化路線` : '🚗 今日交通時間較長，建議最佳化路線'}</Text> : null}
     {/* Today Focus is intentionally omitted here; the first timeline card is the single source of truth. Legacy contract: <TodayFocusCard onComplete />. */}
     {/* optimizationBusy ? '路線計算中…' : '🧭 最佳化今日路線' */}
-    {convenienceContent}
-    <TimelineTools compact={layout.compact} scopeKey={`${trip.id}:${day}`} theme={theme}>
-    <TodayQuickActions trip={trip} day={day} items={items} vouchers={vouchers ?? []} onDayChange={onDayChange} onVoucher={(voucher) => onFocusedVoucher?.(voucher)} />
-    <NextStopMode tripId={trip.id} day={day} timezone={trip.timezone} items={items} vouchers={vouchers ?? []} onVoucher={onFocusedVoucher} theme={theme} />
-    </TimelineTools>
+    <TripTravelInfoCards tripId={trip.id} vouchers={vouchers} onOpenAll={onOpenVouchers} />
+    <View style={styles.timelineHeading}><View><Text style={styles.timelineTitle}>每日行程</Text><Text style={styles.timelineHint}>依照時間查看今天的每一站</Text></View><Text style={styles.timelineCount}>{visibleItems.length} 個景點</Text></View>
     {layout.compact ? <TripAddButton compact onPress={onAdd} textColor={theme.isDark ? theme.colors.background : '#ffffff'} style={[styles.mobileFab, { backgroundColor: getTripJournalPalette(theme).accent }]} /> : null}
     <TimelineViewport width={width} height={height}>
       {isDayTransitioning ? <View style={styles.skeletonStack}><SkeletonCard /><SkeletonCard /></View> : <ItineraryTimeline items={visibleItems} tripId={trip.id} themeMode={themeMode} focusedItemId={focusedItemId} vouchers={vouchers} onPreviewVoucher={onFocusedVoucher} scheduleContext={scheduleContext} onEdit={onEdit} onDelete={onDelete} onUpdateImage={onUpdateImage} onReorder={onReorder} availableDays={days} onMoveToDay={onMoveToDay} onShiftSubsequent={onShiftSubsequent} onInsertAtPosition={onAddAtPosition} />}
     </TimelineViewport>
     <Pressable style={[styles.mapToggle, { alignSelf: 'flex-start', width: 'auto', minHeight: 38, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14, marginVertical: 8 }]} onPress={toggleMap} accessibilityRole="button" accessibilityState={{ expanded: isMapOpen }}><Text numberOfLines={1} style={styles.mapToggleText}>{isMapOpen ? '🗺️ 收合地圖' : '🗺️ 查看地圖路線'}</Text></Pressable>
     {isMapOpen && <View style={[styles.mapPane, { height: Math.min(layout.mapMinHeight, 220), maxHeight: 220 }]}>{isMapLoading ? <SkeletonCard variant="map" /> : <TripMap items={items} day={day} onMarkerPress={onMapMarkerPress} />}</View>}
-    <TripTravelInfoCards tripId={trip.id} vouchers={vouchers} onOpenAll={onOpenVouchers} />
+    {convenienceContent}
+    <TimelineTools compact={layout.compact} scopeKey={`${trip.id}:${day}`} theme={theme}>
+      <TodayQuickActions trip={trip} day={day} items={items} vouchers={vouchers ?? []} onDayChange={onDayChange} onVoucher={(voucher) => onFocusedVoucher?.(voucher)} />
+      <NextStopMode tripId={trip.id} day={day} timezone={trip.timezone} items={items} vouchers={vouchers ?? []} onVoucher={onFocusedVoucher} theme={theme} />
+    </TimelineTools>
     <RouteOptimizeModal visible={Boolean(optimizationPreview)} originalItems={visibleItems} result={optimizationPreview?.result ?? null} busy={optimizationBusy} onApply={applyOptimization} onCancel={() => { if (!optimizationBusy) setOptimizationPreview(null); }} />
     <ItineraryCardExport visible={exportVisible} data={exportData} themeMode={themeMode} onClose={() => setExportVisible(false)} />
     <Modal visible={moreVisible} transparent animationType="fade" onRequestClose={() => setMoreVisible(false)}>
@@ -212,14 +213,18 @@ export function TimelinePanel({ trip, day, days, items, visibleItems, themeMode,
 
 const styles = StyleSheet.create({
   dayNavigation: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  timelineHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 2, marginBottom: 2 },
+  timelineTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 21, lineHeight: 27, fontWeight: '900', letterSpacing: -0.4 },
+  timelineHint: { color: EDITORIAL_COLORS.taupe, fontSize: 11, marginTop: 2 },
+  timelineCount: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '900', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: EDITORIAL_COLORS.terracottaSoft },
   dateStrip: { flex: 1, minWidth: 0 },
   mobileTimeline: { width: '100%', paddingVertical: 12 },
   mobileFab: { position: 'relative', alignSelf: 'flex-end', marginTop: 4, marginBottom: 0, borderRadius: 24 },
   optimizeButton: { width: '100%', minHeight: 44, justifyContent: 'center', borderRadius: 10, backgroundColor: EDITORIAL_COLORS.terracotta, borderWidth: 1, borderColor: EDITORIAL_COLORS.terracotta, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8 },
   optimizeText: { color: EDITORIAL_COLORS.paper, fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  optimizeInlineButton: { minHeight: 34, justifyContent: 'center', borderRadius: 999, borderWidth: 0, borderColor: 'transparent', backgroundColor: '#F1F5F9', paddingHorizontal: 10 },
+  optimizeInlineButton: { minHeight: 34, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.sand, paddingHorizontal: 10 },
   optimizeInlineCompact: { minWidth: 36, paddingHorizontal: 8 },
-  optimizeInlineText: { color: '#475569', fontSize: 11, fontWeight: '800' },
+  optimizeInlineText: { color: EDITORIAL_COLORS.charcoal, fontSize: 11, fontWeight: '800' },
   optimizeInlineIconText: { fontSize: 16 },
   optimizationSuggestion: { marginTop: -2, marginBottom: 6, color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
   calendarButton: { flexShrink: 0, minHeight: 44, justifyContent: 'center', borderRadius: 10, backgroundColor: EDITORIAL_COLORS.terracottaSoft, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, paddingHorizontal: 10, paddingVertical: 8 },
@@ -235,8 +240,8 @@ const styles = StyleSheet.create({
   menuItem: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 9 },
   menuItemText: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '700' },
   menuDangerText: { color: EDITORIAL_COLORS.dangerText, fontSize: 14, fontWeight: '700' },
-  mapToggle: { width: '100%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: '#F1F5F9', borderWidth: 0, borderColor: 'transparent', paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10, overflow: 'hidden' },
-  mapToggleText: { color: '#475569', fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  mapToggle: { width: '100%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: EDITORIAL_COLORS.sand, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10, overflow: 'hidden' },
+  mapToggleText: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '800', textAlign: 'center' },
   mapPane: { width: '100%', maxWidth: '100%', minWidth: 0, borderRadius: 18, overflow: 'hidden', marginBottom: 12, backgroundColor: '#FFFFFF', shadowColor: '#000000', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   timelinePane: { flex: 1, minHeight: 0, width: '100%', minWidth: 0, borderRadius: 18, overflow: 'hidden' },
   // Keep the final timeline row clear of the floating add-spot action.

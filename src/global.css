@@ -7,3 +7,32 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  background: #f6f2ea;
+}
+
+body {
+  color: #1f1f1f;
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+[role='button']:focus-visible,
+[role='tab']:focus-visible,
+a:focus-visible {
+  outline: 3px solid #a45f3c;
+  outline-offset: 3px;
+}

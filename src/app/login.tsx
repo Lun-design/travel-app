@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { friendlyAuthError } from '@/lib/auth';
 import { authErrorDetails, signIn, signUp } from '@/lib/auth-api';
 import { EDITORIAL_COLORS } from '@/lib/theme';
+import { PuppyMascot } from '@/components/PuppyMascot';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -51,7 +52,9 @@ export default function LoginScreen() {
 
   return <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-    <Text style={styles.title}>{register ? '建立帳號' : '登入行程規劃'}</Text>
+    <View style={styles.card}>
+    <View style={styles.hero}><View style={styles.heroCopy}><Text style={styles.eyebrow}>TRAVEL TOGETHER</Text><Text style={styles.title}>小狗陪你出發</Text><Text style={styles.subtitle}>和旅伴一起，把每一站都安排好。</Text></View><PuppyMascot puppy="-1" size={76} accessibilityLabel="小狗旅行夥伴" /></View>
+    <Text style={styles.formTitle}>{register ? '建立帳號' : '歡迎回來'}</Text>
     <TextInput style={styles.input} accessibilityLabel="Email" editable={!busy} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="Email" value={email} onChangeText={setEmail} />
     <View style={styles.passwordRow}>
       <TextInput style={[styles.input, styles.passwordInput]} accessibilityLabel="密碼" editable={!busy} secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} autoComplete={register ? 'new-password' : 'current-password'} textContentType={register ? 'newPassword' : 'password'} returnKeyType="done" onSubmitEditing={() => void submit()} placeholder={register ? '密碼（至少 6 個字元）' : '密碼'} value={password} onChangeText={setPassword} />
@@ -61,9 +64,30 @@ export default function LoginScreen() {
     {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
     {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
     <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={toggleMode}><Text style={styles.link}>{register ? '已有帳號？登入' : '還沒有帳號？註冊'}</Text></Pressable>
-    <View style={styles.hint}><Text>測試帳號範例</Text><Text>traveler.test@example.com</Text><Text>TravelTest123!</Text><Text style={styles.small}>若已註冊，請改用登入或換其他唯一 Email。</Text></View>
     {busy ? <ActivityIndicator /> : null}
+    </View>
     </ScrollView>
   </KeyboardAvoidingView>;
 }
-const styles = StyleSheet.create({ container: { flex: 1, backgroundColor: EDITORIAL_COLORS.oat }, content: { flexGrow: 1, justifyContent: 'center', padding: 28, gap: 14 }, passwordRow: { flexDirection: 'row', alignItems: 'center', gap: 8 }, passwordInput: { flex: 1, minWidth: 0 }, passwordToggle: { minHeight: 48, minWidth: 64, justifyContent: 'center', alignItems: 'center', borderRadius: 10, backgroundColor: EDITORIAL_COLORS.terracottaSoft }, toggleText: { color: EDITORIAL_COLORS.terracotta, fontWeight: '700' }, disabled: { opacity: 0.6 }, title: { fontSize: 30, lineHeight: 38, letterSpacing: -0.4, color: EDITORIAL_COLORS.charcoal, fontWeight: '800', marginBottom: 8 }, input: { backgroundColor: EDITORIAL_COLORS.paper, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, borderRadius: 10, minHeight: 48, padding: 14, color: EDITORIAL_COLORS.charcoal }, button: { backgroundColor: EDITORIAL_COLORS.terracotta, borderRadius: 10, minHeight: 48, padding: 14, alignItems: 'center', justifyContent: 'center' }, buttonText: { color: EDITORIAL_COLORS.paper, fontWeight: '700' }, message: { color: '#55705A' }, error: { color: EDITORIAL_COLORS.dangerText }, link: { color: EDITORIAL_COLORS.terracotta, textAlign: 'center', minHeight: 44, paddingVertical: 12 }, hint: { marginTop: 16, padding: 14, backgroundColor: EDITORIAL_COLORS.terracottaSoft, borderRadius: 10, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, gap: 3 }, small: { color: EDITORIAL_COLORS.taupe, fontSize: 12 } });
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: EDITORIAL_COLORS.oat },
+  content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 520, gap: 14, padding: 16, borderRadius: 28, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, boxShadow: '0px 12px 34px rgba(53,39,27,0.1)' },
+  hero: { minHeight: 150, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 22, backgroundColor: EDITORIAL_COLORS.charcoal, overflow: 'hidden' },
+  heroCopy: { flex: 1, minWidth: 0 },
+  eyebrow: { color: '#D8B79A', fontSize: 10, letterSpacing: 1.8, fontWeight: '900' },
+  title: { color: EDITORIAL_COLORS.paper, fontSize: 25, lineHeight: 32, fontWeight: '900', marginTop: 6 },
+  subtitle: { color: '#D8D1C5', fontSize: 12, lineHeight: 18, marginTop: 5 },
+  formTitle: { fontSize: 20, lineHeight: 28, color: EDITORIAL_COLORS.charcoal, fontWeight: '900', marginTop: 2 },
+  passwordRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  passwordInput: { flex: 1, minWidth: 0 },
+  passwordToggle: { minHeight: 52, minWidth: 72, justifyContent: 'center', alignItems: 'center', borderRadius: 14, backgroundColor: EDITORIAL_COLORS.terracottaSoft },
+  toggleText: { color: EDITORIAL_COLORS.terracotta, fontWeight: '800' },
+  disabled: { opacity: 0.6 },
+  input: { backgroundColor: EDITORIAL_COLORS.oat, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, borderRadius: 14, minHeight: 52, paddingHorizontal: 15, color: EDITORIAL_COLORS.charcoal, fontSize: 15 },
+  button: { backgroundColor: EDITORIAL_COLORS.terracotta, borderRadius: 14, minHeight: 52, padding: 14, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { color: EDITORIAL_COLORS.paper, fontWeight: '800', fontSize: 15 },
+  message: { color: '#55705A' },
+  error: { color: EDITORIAL_COLORS.dangerText, lineHeight: 18 },
+  link: { color: EDITORIAL_COLORS.terracotta, textAlign: 'center', minHeight: 44, paddingVertical: 12, fontWeight: '800' },
+});
