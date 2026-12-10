@@ -1,12 +1,19 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { TripModuleLayout, type TripModuleContext } from '@/components/TripModuleLayout';
 import { PackingPanel } from '@/components/PackingPanel';
 import { PuppyMascot } from '@/components/PuppyMascot';
-import { EDITORIAL_COLORS } from '@/lib/theme';
+import { EDITORIAL_COLORS, type ThemeMode } from '@/lib/theme';
+import { loadThemeMode } from '@/lib/theme-preference';
 function Preparation({ context }: { context: TripModuleContext }) {
+ const [themeMode, setThemeMode] = useState<ThemeMode>('light');
+ useEffect(() => {
+  let active = true;
+  void loadThemeMode().then((mode) => { if (active) setThemeMode(mode); });
+  return () => { active = false; };
+ }, []);
  return <View style={styles.wrap}><View style={styles.intro}><View style={styles.introCopy}><Text style={styles.eyebrow}>PACK WITH YOUR PUP</Text><Text style={styles.introTitle}>出發前，一起確認</Text><Text style={styles.copy}>依照目的地與出發日期，和旅伴確認行李與待辦事項。</Text></View><View style={styles.puppy}><PuppyMascot puppy="journal-reading" size={72} accessibilityLabel="小狗陪你整理行李" /></View></View>
- <PackingPanel tripId={context.tripId} userId={context.data.userId} members={context.data.members} destination={context.trip.destination} tripStartDate={context.trip.start_date} items={context.data.items} refreshToken={context.data.packingRevision} />
+ <PackingPanel themeMode={themeMode} tripId={context.tripId} userId={context.data.userId} members={context.data.members} destination={context.trip.destination} tripStartDate={context.trip.start_date} items={context.data.items} refreshToken={context.data.packingRevision} />
  </View>;
 }
 export default function PreparationScreen(){return <TripModuleLayout active="preparation" title="旅行準備" eyebrow="TRIP PREPARATION">{(context)=><Preparation context={context}/>}</TripModuleLayout>}
