@@ -619,7 +619,7 @@ export const TimelineCard = React.memo(function TimelineCard({ item, segment, ti
               {placeAddress ? <Text selectable numberOfLines={isMobile && hasLongDetails && !expandedDetails ? 2 : undefined} style={[styles.address, { color: '#8E8E93', fontSize: 13 }]}>{placeAddress}</Text> : null}
               {displayNotes ? <Text selectable numberOfLines={isMobile && hasLongDetails && !expandedDetails ? 2 : undefined} style={[styles.notes, { color: journal.muted, fontSize: 13 }]}>{displayNotes}</Text> : null}
               {isMobile && hasLongDetails ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: expandedDetails }} style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => setExpandedDetails((value) => !value)}><Text style={{ fontSize: 12, color: theme.colors.primary }}>{expandedDetails ? '收合詳細資訊' : '展開詳細資訊'}</Text></Pressable> : null}
-              <Pressable accessibilityRole="link" style={[styles.navigationButton, { backgroundColor: journal.soft }]} onPress={() => { void Linking.openURL(navigationUrl).catch((error) => Alert.alert('無法開啟導航', error instanceof Error ? error.message : '請檢查網路連線或地圖 App。')); }}><Text numberOfLines={1} style={[styles.navigation, { color: journal.accentText }]}>🧭 開啟 Google Maps 導航</Text></Pressable>
+              <Pressable accessibilityRole="link" hitSlop={4} accessibilityLabel="導航" style={[styles.navigationButton, { backgroundColor: journal.soft }]} onPress={() => { void Linking.openURL(navigationUrl).catch((error) => Alert.alert('無法開啟導航', error instanceof Error ? error.message : '請檢查網路連線或地圖 App。')); }}><Text numberOfLines={1} style={[styles.navigation, { color: journal.accentText }]}>🧭 導航</Text></Pressable>
               <View style={[styles.actions, compactStyles.hidden]}>
                 {onMoveUp ? <Pressable style={styles.actionButton} accessibilityRole="button" accessibilityLabel="上移景點" disabled={!canMoveUp} onPress={onMoveUp}><Text style={[styles.reorderText, { color: theme.colors.text }, !canMoveUp && styles.disabledAction]}>▲ 上移</Text></Pressable> : null}
                 {onMoveDown ? <Pressable style={styles.actionButton} accessibilityRole="button" accessibilityLabel="下移景點" disabled={!canMoveDown} onPress={onMoveDown}><Text style={[styles.reorderText, { color: theme.colors.text }, !canMoveDown && styles.disabledAction]}>▼ 下移</Text></Pressable> : null}
@@ -787,7 +787,7 @@ const styles = {
     routeModeText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '700', flexShrink: 1 },
   }),
   // Mobile-friendly transport presentation: a compact, neutral pill.
-  transition: { alignSelf: 'flex-start', width: 'auto', maxWidth: '100%', minWidth: 0, gap: 4, marginLeft: 24, marginTop: 4, marginBottom: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#F4F0E8', borderWidth: 0, borderColor: 'transparent', borderLeftWidth: 2, borderLeftColor: EDITORIAL_COLORS.line } as const,
+  transition: { alignSelf: 'stretch', width: '100%', maxWidth: '100%', minWidth: 0, gap: 4, marginLeft: 0, marginTop: 2, marginBottom: 8, paddingVertical: 5, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#F4F0E8', borderWidth: 0, borderColor: 'transparent', borderLeftWidth: 2, borderLeftColor: EDITORIAL_COLORS.line } as const,
   transitionContext: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', minWidth: 0 } as const,
   transitionEndpoint: { maxWidth: 120, minWidth: 0, flexShrink: 1, color: '#8C6D58', fontSize: 11, fontWeight: '500' } as const,
   transitionArrow: { color: '#8C6D58', fontSize: 11, fontWeight: '500', flexShrink: 0 } as const,
@@ -808,8 +808,8 @@ const styles = {
   categoryBadgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3, flexShrink: 1 } as const,
   // Navigation is a compact pill; the linedog sits inside rather than in the
   // category badge so the card header stays clean on narrow screens.
-  navigationButton: { alignSelf: 'flex-start', width: 'auto', maxWidth: '100%', minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, borderWidth: 0, paddingHorizontal: 12, paddingVertical: 6 } as const,
-  navigation: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800', flexShrink: 1 } as const,
+  navigationButton: { alignSelf: 'flex-start', width: 'auto', maxWidth: '100%', minWidth: 0, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 9, borderWidth: 0, paddingHorizontal: 9, paddingVertical: 4 } as const,
+  navigation: { color: EDITORIAL_COLORS.terracotta, fontSize: 11, fontWeight: '800', flexShrink: 1 } as const,
   thumbnailOverlay: { position: 'absolute', left: 0, top: 0, width: 64, height: 64, borderRadius: 16, zIndex: 3 } as const,
   lightboxBackdrop: { flex: 1, backgroundColor: 'rgba(28,25,23,0.9)', alignItems: 'center', justifyContent: 'center' } as const,
   lightboxContent: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', position: 'relative' } as const,

@@ -33,9 +33,9 @@ export function packingItemName(item: Pick<PackingItemLike, 'name' | 'item_name'
   return String(item.name || item.item_name || item.title || '未命名項目').trim() || '未命名項目';
 }
 function packingNameIdentity(name: string): string {
-  const normalized = name.toLocaleLowerCase().replace(/[\s\-_/／、，,]+/g, '');
-  if (/(護照|身分證|身份證|passport|identitycard)/i.test(normalized)) return 'travel-document';
-  return normalized;
+  // Treat only spelling/spacing variants as duplicates. A passport and a
+  // national ID are separate packing items and may both be added to a list.
+  return name.toLocaleLowerCase().replace(/[\s\-_/／、，,]+/g, '');
 }
 export function packingItemKey(item: Pick<PackingItemLike, 'category' | 'name' | 'item_name' | 'title'>): string {
   return `${String(item.category ?? '').trim().toLocaleLowerCase()}\u0000${packingNameIdentity(packingItemName(item))}`;
