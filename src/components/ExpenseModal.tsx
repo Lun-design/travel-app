@@ -4,6 +4,7 @@ import type { Expense } from '@/lib/expenses-api';
 import type { TripMemberWithProfile } from '@/lib/trips';
 import { buildSplitAmounts, convertToTwd, normalizeCurrency, SUPPORTED_CURRENCIES, type ExchangeRateSnapshot, type SplitMode } from '@/lib/exchange-rates';
 import { EDITORIAL_COLORS, getThemeForMode, type ThemeMode } from '@/lib/theme';
+import { EXPENSE_CATEGORIES as ANALYTICS_EXPENSE_CATEGORIES } from '@/lib/expenses-analytics';
 import { getProfileDisplayName } from '@/lib/profiles';
 import { sumReceiptItems, type ReceiptItem } from '@/lib/receipt-ocr';
 import { useFormDraft } from '../hooks/useFormDraft';
@@ -24,7 +25,7 @@ type Props = {
   onSave: (expense: Partial<Expense> & { trip_id: string; payer_id: string }, splits: { user_id: string; amount: number }[]) => Promise<void>;
 };
 
-const EXPENSE_CATEGORIES = ['門票', '餐飲', '交通', '購物', '其他'] as const;
+const EXPENSE_CATEGORIES = ['門票', ...ANALYTICS_EXPENSE_CATEGORIES] as const;
 
 export function ExpenseModal({ visible, tripId, expense, members, userId, themeMode = 'system', rateSnapshot, onLockRate, onClose, onSave }: Props) {
   const theme = getThemeForMode(themeMode, useColorScheme());

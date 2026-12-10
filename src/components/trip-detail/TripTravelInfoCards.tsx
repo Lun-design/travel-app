@@ -13,6 +13,7 @@ const formatTime = (value?: string) => value ? value.replace('T', ' ').slice(11,
 export function TripTravelInfoCards({ tripId, vouchers, onOpenAll }: Props) {
   const { width } = useWindowDimensions();
   const stacked = width < 720;
+  const [expanded, setExpanded] = useState(true);
   const [bookings, setBookings] = useState<TravelBooking[]>([]);
   useEffect(() => {
     let cancelled = false;
@@ -38,8 +39,19 @@ export function TripTravelInfoCards({ tripId, vouchers, onOpenAll }: Props) {
   return <View style={styles.container}>
     <View style={styles.heading}>
       <View style={styles.headingCopy}><Text style={styles.eyebrow}>BEFORE YOU GO</Text><Text style={styles.title}>旅程資訊</Text><Text style={styles.headingHint}>航班、住宿和票券，分開收好一眼就找得到。</Text></View>
-      <View style={styles.puppyStamp}><Text style={styles.paw}>🐾</Text></View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={expanded ? '收合旅程資訊' : '展開旅程資訊'}
+        accessibilityHint="收合或展開航班、住宿與預約票券摘要"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded((value) => !value)}
+        style={styles.puppyStamp}
+      >
+        <Text style={styles.paw}>🐾</Text>
+        <Text accessible={false} style={styles.pawState}>{expanded ? '⌃' : '⌄'}</Text>
+      </Pressable>
     </View>
+    {expanded ? <>
     <View style={[styles.rows, !stacked && styles.rowsWide]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`航班資訊，${flightCount} 筆，開啟管理`} onPress={onOpenAll} style={[styles.infoCard, !stacked && styles.infoCardWide, styles.flightCard]}>
         <View style={styles.cardHeader}>
@@ -80,6 +92,7 @@ export function TripTravelInfoCards({ tripId, vouchers, onOpenAll }: Props) {
       </Pressable>
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel={`開啟預約與票券，${referenceCount} 筆參考資料`} onPress={onOpenAll} style={styles.referenceLink}><Text style={styles.referenceIcon}>▤</Text><Text style={styles.referenceCopy}>預約與票券</Text><Text style={styles.referenceMeta}>{referenceCount} 張參考資料</Text><Text style={styles.chevron}>›</Text></Pressable>
+    </> : null}
   </View>;
 }
 
@@ -90,8 +103,9 @@ const styles = StyleSheet.create({
   eyebrow: { color: EDITORIAL_COLORS.terracotta, fontSize: 9, letterSpacing: 1.6, fontWeight: '900' },
   title: { color: EDITORIAL_COLORS.charcoal, fontSize: 22, fontWeight: '900', marginTop: 2, letterSpacing: -0.4 },
   headingHint: { color: EDITORIAL_COLORS.taupe, fontSize: 11, marginTop: 3 },
-  puppyStamp: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: EDITORIAL_COLORS.biscuit },
+  puppyStamp: { position: 'relative', width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: EDITORIAL_COLORS.biscuit },
   paw: { fontSize: 20 },
+  pawState: { position: 'absolute', right: 5, bottom: 1, color: EDITORIAL_COLORS.cocoa, fontSize: 12, fontWeight: '900' },
   rows: { gap: 12 },
   rowsWide: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   infoCard: { width: '100%', minWidth: 0, flexGrow: 0, flexShrink: 1, gap: 8, padding: 12, borderRadius: 20, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper, boxShadow: '0px 8px 22px rgba(53,39,27,0.06)' },
