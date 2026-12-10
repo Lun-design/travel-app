@@ -1,5 +1,5 @@
 export type VoucherFileType = 'image' | 'pdf';
-export type VoucherCategory = 'flight' | 'hotel' | 'ticket' | 'transport' | 'other';
+export type VoucherCategory = 'flight' | 'hotel' | 'ticket' | 'restaurant' | 'transport' | 'other';
 
 export type Voucher = {
   id: string;
