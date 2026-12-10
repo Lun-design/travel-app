@@ -28,6 +28,7 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [retryFiles, setRetryFiles] = useState<DocumentPicker.DocumentPickerAsset[]>([]);
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
       setUsageTime('');
       setNotes('');
       setUploadError('');
+      setRetryFiles([]);
     }
   }, [visible, tripId, userId]);
   const draftValue = { title, itemId, reservationNumber, usageDate, usageTime, notes };
@@ -53,20 +55,42 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
     setBusy(true);
     setUploadError('');
     try {
-      const result = await DocumentPicker.getDocumentAsync({ type: [...VOUCHER_UPLOAD_MIME_TYPES], copyToCacheDirectory: true, base64: false });
-      if (result.canceled) return;
-      const file = result.assets?.[0];
-      if (!file) throw new Error('未取得檔案，請重新選擇。');
-      const mimeType = resolveVoucherUploadMimeType(file.name, file.mimeType);
-      if (file.size !== undefined) validateVoucherUploadSize(file.size);
-      const data = file.file ? await file.file.arrayBuffer() : await (async () => {
-        const response = await fetch(file.uri);
-        if (!response.ok) throw new Error('無法讀取選取的檔案，請重新選擇。');
-        return response.arrayBuffer();
-      })();
-      await uploadVoucher({ tripId, userId, itemId, title, reservationNumber, usageAt: usageDate && usageTime ? `${usageDate}T${usageTime}:00` : usageDate ? `${usageDate}T00:00:00` : null, notes, fileName: file.name, fileType: mimeType, data });
-      protection.markSaved();
-      try { await onUploaded(); } catch (error) { console.error('[VoucherUpload] list refresh failed after confirmed upload', error); }
+      const result = retryFiles.length
+        ? null
+        : await DocumentPicker.getDocumentAsync({ type: [...VOUCHER_UPLOAD_MIME_TYPES], copyToCacheDirectory: true, base64: false, multiple: true });
+      if (result?.canceled) return;
+      const files = retryFiles.length ? retryFiles : result?.assets ?? [];
+      if (!files.length) throw new Error('未取得檔案，請重新選擇。');
+
+      const failedFiles: DocumentPicker.DocumentPickerAsset[] = [];
+      const fileErrors: string[] = [];
+      let uploadedCount = 0;
+      for (const file of files) {
+        try {
+          const mimeType = resolveVoucherUploadMimeType(file.name, file.mimeType);
+          if (file.size !== undefined) validateVoucherUploadSize(file.size);
+          const data = file.file ? await file.file.arrayBuffer() : await (async () => {
+            const response = await fetch(file.uri);
+            if (!response.ok) throw new Error('無法讀取選取的檔案，請重新選擇。');
+            return response.arrayBuffer();
+          })();
+          await uploadVoucher({ tripId, userId, itemId, title, reservationNumber, usageAt: usageDate && usageTime ? `${usageDate}T${usageTime}:00` : usageDate ? `${usageDate}T00:00:00` : null, notes, fileName: file.name, fileType: mimeType, data });
+          uploadedCount += 1;
+        } catch (error) {
+          failedFiles.push(file);
+          fileErrors.push(`${file.name}: ${getVoucherUploadErrorMessage(error)}`);
+        }
+      }
+
+      setRetryFiles(failedFiles);
+      if (uploadedCount > 0) {
+        protection.markSaved();
+        try { await onUploaded(); } catch (error) { console.error('[VoucherUpload] list refresh failed after confirmed upload', error); }
+      }
+      if (failedFiles.length) {
+        setUploadError(`${uploadedCount ? `已上傳 ${uploadedCount} 個檔案。` : ''}${failedFiles.length} 個檔案失敗：${fileErrors.join('；')}`);
+        return;
+      }
       onClose();
     } catch (error) {
       console.error('[VoucherUpload] failed', error);
@@ -77,7 +101,8 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
     }
   }
 
-  const footer = <View style={{ gap: 8 }}><Pressable accessibilityRole="button" accessibilityLabel="選擇圖片或 PDF" style={styles.upload} disabled={busy} onPress={() => void choose()}><Text style={styles.white}>{busy ? '上傳中…' : '選擇圖片或 PDF'}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="取消票券上傳" disabled={busy} onPress={protection.requestClose}><Text style={styles.cancel}>取消</Text></Pressable></View>;
+  const uploadLabel = retryFiles.length ? `重試 ${retryFiles.length} 個失敗檔案` : '選擇多張照片或 PDF';
+  const footer = <View style={{ gap: 8 }}><Pressable accessibilityRole="button" accessibilityLabel={uploadLabel} style={styles.upload} disabled={busy} onPress={() => void choose()}><Text style={styles.white}>{busy ? '上傳中…' : uploadLabel}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="取消票券上傳" disabled={busy} onPress={protection.requestClose}><Text style={styles.cancel}>取消</Text></Pressable></View>;
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={protection.requestClose}>
     <View style={styles.backdrop}><View style={styles.card}>
       <FormModalLayout contentStyle={{ padding: 18, gap: 14 }} footer={footer} blocked={busy || !!protection.recovery} notice={<FormDraftNotice protection={protection} attachment />}>
