@@ -5,14 +5,14 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EDITORIAL_COLORS } from '@/lib/theme';
 
-export type AppDestination = 'home' | 'trip' | 'guide' | 'shopping' | 'journal' | 'preparation' | 'more';
+export type AppDestination = 'home' | 'trip' | 'guide' | 'tickets' | 'travelTools' | 'journal' | 'preparation' | 'more';
 const DESTINATIONS = [
-  { key: 'home', label: '首頁', ios: 'house', material: 'home', route: '/' },
   { key: 'trip', label: '行程', ios: 'calendar', material: 'calendar_month', route: '/trips/[id]' },
-  { key: 'guide', label: '攻略', ios: 'book.closed', material: 'menu_book', route: '/guide' },
-  { key: 'shopping', label: '購物', ios: 'bag', material: 'shopping_bag', route: '/shopping' },
+  { key: 'tickets', label: '票券', ios: 'ticket', material: 'confirmation_number', route: '/tickets' },
   { key: 'journal', label: '記帳', ios: 'wallet.pass', material: 'account_balance_wallet', route: '/journal' },
   { key: 'preparation', label: '準備', ios: 'checklist', material: 'checklist', route: '/preparation' },
+  { key: 'guide', label: '攻略', ios: 'book.closed', material: 'menu_book', route: '/guide' },
+  { key: 'travelTools', label: '工具', ios: 'wrench.and.screwdriver', material: 'build', route: '/travel-tools' },
   { key: 'more', label: '更多', ios: 'ellipsis', material: 'more_horiz', route: '/more' },
 ] as const;
 
@@ -23,14 +23,16 @@ export function AppBottomNavigation({ active, tripId }: { active: AppDestination
   const insets = useSafeAreaInsets();
   function navigate(destination: typeof DESTINATIONS[number]) {
     if (destination.key === active) return;
-    if (destination.key === 'home') { router.navigate('/'); return; }
-    if (destination.key === 'more') { router.navigate('/more'); return; }
+    if (destination.key === 'more') {
+      router.navigate({ pathname: '/more', params: tripId ? { tripId } : {} });
+      return;
+    }
     if (destination.key === 'trip') {
       if (tripId) router.navigate({ pathname: '/trips/[id]', params: { id: tripId } });
       else router.navigate('/');
       return;
     }
-    router.navigate({ pathname: destination.route as '/guide' | '/shopping' | '/journal' | '/preparation', params: tripId ? { tripId } : {} });
+    router.navigate({ pathname: destination.route as '/guide' | '/tickets' | '/journal' | '/preparation' | '/travel-tools', params: tripId ? { tripId } : {} });
   }
   return <View style={[styles.position, { bottom: Math.max(insets.bottom, 8) + 7 }]}>
     <View accessibilityRole="tablist" accessibilityLabel="主要導覽" style={[styles.bar, width < 380 && styles.smallBar]}>

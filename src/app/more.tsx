@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TripModuleLayout, type TripModuleContext } from '@/components/TripModuleLayout';
@@ -8,12 +9,21 @@ import { OfflineSyncBanner } from '@/components/OfflineSyncBanner';
 import { EDITORIAL_COLORS } from '@/lib/theme';
 
 function MoreTools({ context }: { context: TripModuleContext }) {
+  const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const data = context.data;
 
   return <View style={styles.content}>
-    <Text style={styles.description}>帳號、旅伴分享與同步狀態都和目前行程連動。</Text>
+    <Text style={styles.description}>旅程管理、購物清單、帳號與旅伴設定都集中在這裡。</Text>
+    <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={styles.item}>
+      <View style={styles.icon}><SymbolView name={{ ios: 'house', android: 'home', web: 'home' }} size={23} tintColor={EDITORIAL_COLORS.paper} fallback={<Text style={styles.iconText}>⌂</Text>} /></View>
+      <View style={styles.itemCopy}><Text style={styles.itemTitle}>旅程管理</Text><Text style={styles.copy}>建立、加入或切換旅程</Text></View><Text style={styles.chevron}>›</Text>
+    </Pressable>
+    <Pressable accessibilityRole="button" onPress={() => router.navigate({ pathname: '/shopping', params: { tripId: context.tripId } })} style={styles.item}>
+      <View style={styles.icon}><SymbolView name={{ ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' }} size={23} tintColor={EDITORIAL_COLORS.paper} fallback={<Text style={styles.iconText}>購</Text>} /></View>
+      <View style={styles.itemCopy}><Text style={styles.itemTitle}>購物清單</Text><Text style={styles.copy}>查看這趟旅程要買的商品</Text></View><Text style={styles.chevron}>›</Text>
+    </Pressable>
     <Pressable accessibilityRole="button" onPress={() => setProfileOpen(true)} style={styles.item}>
       <View style={styles.icon}><SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} size={23} tintColor={EDITORIAL_COLORS.paper} fallback={<Text style={styles.iconText}>☺</Text>} /></View>
       <View style={styles.itemCopy}><Text style={styles.itemTitle}>個人資料</Text><Text style={styles.copy}>管理名稱與個人頭像</Text></View><Text style={styles.chevron}>›</Text>

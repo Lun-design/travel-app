@@ -152,7 +152,7 @@ function ShoppingPanel({ context }: { context: TripModuleContext }) {
 }
 
 export default function ShoppingScreen() {
-  return <TripModuleLayout active="shopping" title="旅行購物" eyebrow="TRIP SHOPPING">{(context) => <ShoppingPanel context={context} />}</TripModuleLayout>;
+  return <TripModuleLayout active="more" title="旅行購物" eyebrow="TRIP SHOPPING">{(context) => <ShoppingPanel context={context} />}</TripModuleLayout>;
 }
 
 const styles = StyleSheet.create({
