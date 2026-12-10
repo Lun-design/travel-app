@@ -14,6 +14,7 @@ export type UploadVoucherInput = {
   usageAt?: string | null;
   notes?: string | null;
   category?: VoucherCategory | null;
+  groupId?: string | null;
 };
 
 export type VoucherUpdateInput = {
@@ -58,6 +59,7 @@ export async function uploadVoucher(input: UploadVoucherInput): Promise<Voucher>
     usage_at: input.usageAt?.trim() || null,
     notes: input.notes?.trim() || null,
     ...(input.category === undefined ? {} : { category: input.category ?? 'other' }),
+    ...(input.groupId === undefined ? {} : { group_id: input.groupId }),
   }).select().single();
   if (error) {
     await supabase.storage.from('travel-documents').remove([path]);
@@ -89,5 +91,27 @@ export async function deleteVoucher(voucher: Pick<Voucher, 'id' | 'file_path'>):
   const removed = await supabase.storage.from('travel-documents').remove([voucher.file_path]);
   if (removed.error) throw removed.error;
   const { error } = await supabase.from('vouchers').delete().eq('id', voucher.id);
+  if (error) throw error;
+}
+
+export async function updateVouchers(ids: string[], input: VoucherUpdateInput): Promise<Voucher[]> {
+  if (!ids.length) return [];
+  const payload = {
+    ...(input.item_id === undefined ? {} : { item_id: input.item_id }),
+    ...(input.reservation_number === undefined ? {} : { reservation_number: input.reservation_number?.trim() || null }),
+    ...(input.usage_at === undefined ? {} : { usage_at: input.usage_at?.trim() || null }),
+    ...(input.notes === undefined ? {} : { notes: input.notes?.trim() || null }),
+    ...(input.category === undefined ? {} : { category: input.category ?? 'other' }),
+  };
+  const { data, error } = await supabase.from('vouchers').update(payload).in('id', ids).select();
+  if (error) throw error;
+  return (data ?? []) as Voucher[];
+}
+
+export async function deleteVouchers(vouchers: Array<Pick<Voucher, 'id' | 'file_path'>>): Promise<void> {
+  if (!vouchers.length) return;
+  const removed = await supabase.storage.from('travel-documents').remove(vouchers.map((voucher) => voucher.file_path));
+  if (removed.error) throw removed.error;
+  const { error } = await supabase.from('vouchers').delete().in('id', vouchers.map((voucher) => voucher.id));
   if (error) throw error;
 }

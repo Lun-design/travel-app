@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { updateVoucher } from '@/lib/vouchers-api';
+import { updateVouchers } from '@/lib/vouchers-api';
 import type { Voucher } from '@/lib/vouchers';
 import { EDITORIAL_COLORS } from '@/lib/theme';
 import { DatePickerField, TimePickerField } from './FormPickers';
@@ -13,10 +13,11 @@ import { getTimeContextLabel } from '@/lib/time-context';
 type Props = {
   visible: boolean;
   voucher: Voucher | null;
+  groupVouchers?: Voucher[];
   userId?: string;
   timezone?: string;
   onClose: () => void;
-  onSaved: (voucher: Voucher) => Promise<void> | void;
+  onSaved: (vouchers: Voucher[]) => Promise<void> | void;
 };
 
 function splitUsageAt(value: string | null | undefined): { date: string; time: string } {
@@ -24,7 +25,7 @@ function splitUsageAt(value: string | null | undefined): { date: string; time: s
   return { date: value.slice(0, 10), time: value.length >= 16 ? value.slice(11, 16) : '' };
 }
 
-export function VoucherMetadataModal({ visible, voucher, userId = '', timezone, onClose, onSaved }: Props) {
+export function VoucherMetadataModal({ visible, voucher, groupVouchers = [], userId = '', timezone, onClose, onSaved }: Props) {
   const [reservationNumber, setReservationNumber] = useState('');
   const [usageDate, setUsageDate] = useState('');
   const [usageTime, setUsageTime] = useState('');
@@ -56,7 +57,7 @@ export function VoucherMetadataModal({ visible, voucher, userId = '', timezone, 
     if (!voucher || savingRef.current || protection.recovery) return;
     savingRef.current = true; setSaveError(''); setSaving(true);
     try {
-      const updated = await updateVoucher(voucher.id, {
+      const updated = await updateVouchers((groupVouchers.length ? groupVouchers : [voucher]).map((entry) => entry.id), {
         reservation_number: reservationNumber,
         usage_at: usageDate ? `${usageDate}T${usageTime || '00:00'}:00` : null,
         notes,

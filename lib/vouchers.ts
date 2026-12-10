@@ -15,6 +15,8 @@ export type Voucher = {
   usage_at?: string | null;
   notes?: string | null;
   category?: VoucherCategory | null;
+  /** Shared batch identifier for files selected together; null for legacy single vouchers. */
+  group_id?: string | null;
 };
 
 export function normalizeVoucherFileType(mimeType: string): VoucherFileType | null {

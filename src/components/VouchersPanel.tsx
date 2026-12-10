@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Image, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
-import { deleteVoucher, getVoucherPreviewUrl, listVouchers, updateVoucher } from '@/lib/vouchers-api';
+import { deleteVouchers, getVoucherPreviewUrl, listVouchers, updateVouchers } from '@/lib/vouchers-api';
 import type { Voucher } from '@/lib/vouchers';
 import type { ItineraryItem } from '@/lib/itinerary';
 import { VoucherPreviewModal } from './VoucherPreviewModal';
@@ -12,6 +12,7 @@ import { updateItineraryItemReservationTags } from '@/lib/itinerary-api';
 import { normalizeReservationTags } from '@/lib/reservation-tags';
 import { getVoucherCategoryLabel, voucherCategoryOptions, type VoucherCategory } from '@/lib/voucher-categories';
 import { groupVouchersByDate } from '@/lib/voucher-date-grouping';
+import { groupVouchersForDisplay } from '@/lib/voucher-groups';
 import { copyVoucherReference } from '@/lib/voucher-files';
 import { VoucherOfflineAction } from './VoucherOfflineAction';
 import { selectionKeyboardProps } from '@/lib/selection-keyboard';
@@ -36,6 +37,7 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<Voucher | null>(null);
+  const [previewGroup, setPreviewGroup] = useState<Voucher[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Voucher | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -44,6 +46,7 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
   const [bindingItemId, setBindingItemId] = useState<string | null>(null);
   const [bindingBusy, setBindingBusy] = useState(false);
   const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null);
+  const [editingGroup, setEditingGroup] = useState<Voucher[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
@@ -63,7 +66,9 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
     setShowExpired(false);
     setPreviewUrls({});
     setPreview(null);
+    setPreviewGroup([]);
     setEditingVoucher(null);
+    setEditingGroup([]);
     setBindingVoucher(null);
     setPendingDelete(null);
     setUploading(false);
@@ -131,11 +136,15 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
     setBindingItemId(voucher.item_id);
   }
 
+  function relatedVouchers(voucher: Voucher): Voucher[] {
+    return voucher.group_id ? allVouchers.filter((entry) => entry.group_id === voucher.group_id) : [voucher];
+  }
+
   async function bindVoucher() {
     if (!bindingVoucher || bindingBusy) return;
     setBindingBusy(true);
     try {
-      const updated = await updateVoucher(bindingVoucher.id, { item_id: bindingItemId });
+      const updated = await updateVouchers(relatedVouchers(bindingVoucher).map((entry) => entry.id), { item_id: bindingItemId });
       if (bindingItemId) {
         const target = items.find((item) => item.id === bindingItemId);
         const tags = normalizeReservationTags(target?.reservation_tags);
@@ -144,7 +153,8 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
       if (!isCurrentScope()) return;
       generation.current += 1;
       setLoading(false);
-      setAllVouchers((current) => current.map((entry) => entry.id === updated.id ? { ...entry, ...updated } : entry));
+      const updates = new Map(updated.map((entry) => [entry.id, entry]));
+      setAllVouchers((current) => current.map((entry) => updates.has(entry.id) ? { ...entry, ...updates.get(entry.id)! } : entry));
       setBindingVoucher(null);
       await onChanged?.();
     } catch (error: any) {
@@ -158,18 +168,20 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
     if (deleting) return;
     setDeleting(true);
     try {
-      await deleteVoucher({ id: voucher.id, file_path: voucher.file_path });
+      const group = relatedVouchers(voucher);
+      await deleteVouchers(group.map(({ id, file_path }) => ({ id, file_path })));
       if (!isCurrentScope()) return;
       generation.current += 1;
       setLoading(false);
-      setAllVouchers((current) => current.filter((entry) => entry.id !== voucher.id));
+      const removedIds = new Set(group.map((entry) => entry.id));
+      setAllVouchers((current) => current.filter((entry) => !removedIds.has(entry.id)));
       setPreviewUrls((current) => {
         const next = { ...current };
-        delete next[voucher.id];
+        for (const entry of group) delete next[entry.id];
         return next;
       });
-      if (preview?.id === voucher.id) setPreview(null);
-      setToast('票券已刪除。');
+      if (previewGroup.some((entry) => removedIds.has(entry.id))) { setPreview(null); setPreviewGroup([]); }
+      setToast(group.length > 1 ? `已刪除整組 ${group.length} 張票券。` : '票券已刪除。');
       setPendingDelete(null);
       await onChanged?.();
     } catch (error: any) {
@@ -193,6 +205,7 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
   const dateGroups = groupVouchersByDate(sourceScope === scope ? allVouchers.filter((voucher) => voucher.trip_id === tripId) : []);
   const source = [...dateGroups.future, ...dateGroups.undated, ...(showExpired ? dateGroups.expired : [])];
   const vouchers = categoryFilter === 'all' ? source : source.filter((entry) => getVoucherCategoryLabel(entry.category, entry.title).value === categoryFilter);
+  const voucherGroups = groupVouchersForDisplay(vouchers);
   const hasAnyVouchers = dateGroups.future.length + dateGroups.undated.length + dateGroups.expired.length > 0;
   const onlyExpired = categoryFilter === 'all' && !showExpired && dateGroups.expired.length > 0 && !dateGroups.future.length && !dateGroups.undated.length;
   const selectCategory = (value: VoucherCategory | 'all') => {
@@ -210,11 +223,12 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
     {offline ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>目前離線，僅顯示此裝置已載入的資料；連線後可重新確認完整票券。已離線備用的檔案仍可開啟。</Text> : null}
     {loadError ? <View style={styles.feedback}><Text accessibilityRole="alert" style={styles.subtitle}>{loadError}；已載入的票券仍保留。</Text><Pressable accessibilityRole="button" accessibilityLabel="重新載入票券" disabled={loading} style={styles.copyButton} onPress={() => load()}><Text style={styles.copyText}>重試</Text></Pressable></View> : null}
     {loading ? <Text accessibilityLiveRegion="polite" style={styles.subtitle}>正在載入票券…</Text> : null}
-    {vouchers.map((voucher) => <View key={voucher.id} style={styles.card}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`預覽票券：${voucher.title}`} style={styles.info} onPress={() => setPreview(voucher)}>
+    {voucherGroups.map(({ key, vouchers: group, primary: voucher }) => <View key={key} style={styles.card}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`預覽票券：${voucher.title}${group.length > 1 ? `，共 ${group.length} 張` : ''}`} style={styles.info} onPress={() => { setPreview(voucher); setPreviewGroup(group); }}>
         {voucher.file_type === 'image' && previewUrls[voucher.id] ? <Image source={{ uri: previewUrls[voucher.id] }} accessibilityLabel={`${voucher.title} 預覽縮圖`} resizeMode="cover" style={styles.thumbnail} /> : <View style={styles.iconBox}><Text style={styles.icon}>{voucher.file_type === 'pdf' ? '📄' : '🖼️'}</Text></View>}
         <View style={styles.content}>
           <Text numberOfLines={2} style={styles.name}>{decodeDisplayText(voucher.title)}</Text>
+          {group.length > 1 ? <Text style={styles.meta}>同一組憑證 · {group.length} 張，點開可切換</Text> : null}
           <Text numberOfLines={1} style={styles.meta}>{voucher.file_type.toUpperCase()} · {itemName(voucher.item_id)}</Text>
           {voucher.usage_at ? <Text numberOfLines={1} style={styles.dateValue}>使用日期　{voucher.usage_at.replace('T', ' ').slice(0, 16)}</Text> : null}
           {voucher.notes ? <Text numberOfLines={3} style={styles.notesValue}>{decodeDisplayText(voucher.notes)}</Text> : null}
@@ -224,9 +238,9 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
         <Text selectable style={[styles.referenceValue, styles.reference]}>預約編號　{decodeDisplayText(voucher.reservation_number)}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={`複製預約編號：${voucher.title}`} style={styles.copyButton} onPress={() => copyReservationNumber(voucher.reservation_number!)}><Text style={styles.copyText}>複製</Text></Pressable>
       </View> : null}
-      <VoucherOfflineAction voucher={voucher} userId={userId} revision={offlineRevision} />
+      {group.length === 1 ? <VoucherOfflineAction voucher={voucher} userId={userId} revision={offlineRevision} /> : null}
       <View style={styles.cardActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`編輯票券：${voucher.title}`} style={styles.bindButton} onPress={() => setEditingVoucher(voucher)}><Text style={styles.bindText}>編輯資料</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`編輯票券：${voucher.title}`} style={styles.bindButton} onPress={() => { setEditingVoucher(voucher); setEditingGroup(group); }}><Text style={styles.bindText}>編輯資料</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`綁定票券景點：${voucher.title}`} style={styles.bindButton} onPress={() => openBinding(voucher)}><Text style={styles.bindText}>{voucher.item_id ? '重新綁定景點' : '綁定至景點'}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`刪除票券：${voucher.title}`} style={styles.deleteButton} onPress={(event) => { event.stopPropagation(); setToast(null); setPendingDelete(voucher); }}><Text style={styles.delete}>刪除</Text></Pressable>
       </View>
@@ -241,7 +255,7 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
     <Modal transparent visible={pendingDelete !== null} animationType="fade" onRequestClose={() => { if (!deleting) setPendingDelete(null); }}>
       <View style={styles.confirmOverlay}><View style={styles.confirmCard}>
         <Text style={styles.title}>刪除票券</Text>
-        <Text>確定要刪除「{pendingDelete?.title}」嗎？</Text>
+        <Text>確定要刪除「{pendingDelete?.title}」{pendingDelete && relatedVouchers(pendingDelete).length > 1 ? `及同組 ${relatedVouchers(pendingDelete).length - 1} 張照片` : ''}嗎？</Text>
         {toast ? <Text accessibilityRole="alert" style={styles.toastText}>{toast}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={`確認刪除票券：${pendingDelete?.title ?? ''}`} accessibilityState={{ disabled: deleting, busy: deleting }} disabled={deleting} style={styles.deleteButton} onPress={() => { if (pendingDelete) void remove(pendingDelete); }}><Text style={styles.delete}>{deleting ? '刪除中…' : '確認刪除'}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="取消刪除票券" accessibilityState={{ disabled: deleting }} disabled={deleting} style={styles.deleteButton} onPress={() => setPendingDelete(null)}><Text>取消</Text></Pressable>
@@ -259,8 +273,8 @@ export function VouchersPanel({ tripId, userId, items, timezone, themeMode = 'sy
       </View></View>
     </Modal>
     <VoucherUploadModal visible={uploading} tripId={tripId} userId={userId} items={items} timezone={timezone} onClose={() => { if (isCurrentScope()) setUploading(false); }} onUploaded={async () => { if (!isCurrentScope()) return; await load(); if (isCurrentScope()) await onChanged?.(); }} />
-    <VoucherMetadataModal userId={userId} timezone={timezone} visible={editingVoucher !== null} voucher={editingVoucher} onClose={() => { if (isCurrentScope()) setEditingVoucher(null); }} onSaved={async (updated) => { if (!isCurrentScope()) return; generation.current += 1; setLoading(false); setAllVouchers((current) => current.map((entry) => entry.id === updated.id ? { ...entry, ...updated } : entry)); await onChanged?.(); }} />
-    <VoucherPreviewModal voucher={preview} userId={userId} onClose={() => { if (isCurrentScope()) { setPreview(null); setOfflineRevision((value) => value + 1); } }} />
+    <VoucherMetadataModal userId={userId} timezone={timezone} visible={editingVoucher !== null} voucher={editingVoucher} groupVouchers={editingGroup} onClose={() => { if (isCurrentScope()) { setEditingVoucher(null); setEditingGroup([]); } }} onSaved={async (updated) => { if (!isCurrentScope()) return; generation.current += 1; setLoading(false); const updates = new Map(updated.map((entry) => [entry.id, entry])); setAllVouchers((current) => current.map((entry) => updates.has(entry.id) ? { ...entry, ...updates.get(entry.id)! } : entry)); await onChanged?.(); }} />
+    <VoucherPreviewModal voucher={preview} vouchers={previewGroup} userId={userId} onClose={() => { if (isCurrentScope()) { setPreview(null); setPreviewGroup([]); setOfflineRevision((value) => value + 1); } }} />
   </ScrollView>;
 }
 

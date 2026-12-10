@@ -29,6 +29,7 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [retryFiles, setRetryFiles] = useState<DocumentPicker.DocumentPickerAsset[]>([]);
+  const [retryGroupId, setRetryGroupId] = useState<string | null>(null);
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
       setNotes('');
       setUploadError('');
       setRetryFiles([]);
+      setRetryGroupId(null);
     }
   }, [visible, tripId, userId]);
   const draftValue = { title, itemId, reservationNumber, usageDate, usageTime, notes };
@@ -61,6 +63,8 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
       if (result?.canceled) return;
       const files = retryFiles.length ? retryFiles : result?.assets ?? [];
       if (!files.length) throw new Error('未取得檔案，請重新選擇。');
+      const groupId = retryFiles.length ? retryGroupId : globalThis.crypto.randomUUID();
+      if (!groupId) throw new Error('無法建立照片批次，請重新選擇檔案。');
 
       const failedFiles: DocumentPicker.DocumentPickerAsset[] = [];
       const fileErrors: string[] = [];
@@ -74,7 +78,7 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
             if (!response.ok) throw new Error('無法讀取選取的檔案，請重新選擇。');
             return response.arrayBuffer();
           })();
-          await uploadVoucher({ tripId, userId, itemId, title, reservationNumber, usageAt: usageDate && usageTime ? `${usageDate}T${usageTime}:00` : usageDate ? `${usageDate}T00:00:00` : null, notes, fileName: file.name, fileType: mimeType, data });
+          await uploadVoucher({ tripId, userId, itemId, title, reservationNumber, usageAt: usageDate && usageTime ? `${usageDate}T${usageTime}:00` : usageDate ? `${usageDate}T00:00:00` : null, notes, fileName: file.name, fileType: mimeType, data, groupId });
           uploadedCount += 1;
         } catch (error) {
           failedFiles.push(file);
@@ -83,6 +87,7 @@ export function VoucherUploadModal({ visible, tripId, userId, items, timezone, o
       }
 
       setRetryFiles(failedFiles);
+      setRetryGroupId(failedFiles.length ? groupId : null);
       if (uploadedCount > 0) {
         protection.markSaved();
         try { await onUploaded(); } catch (error) { console.error('[VoucherUpload] list refresh failed after confirmed upload', error); }
