@@ -190,12 +190,12 @@ export function TimelinePanel({ trip, day, days, items, visibleItems, themeMode,
     <NextStopMode tripId={trip.id} day={day} timezone={trip.timezone} items={items} vouchers={vouchers ?? []} onVoucher={onFocusedVoucher} theme={theme} />
     </TimelineTools>
     {layout.compact ? <TripAddButton compact onPress={onAdd} textColor={theme.isDark ? theme.colors.background : '#ffffff'} style={[styles.mobileFab, { backgroundColor: getTripJournalPalette(theme).accent }]} /> : null}
-    <TripTravelInfoCards tripId={trip.id} vouchers={vouchers} onOpenAll={onOpenVouchers} />
     <TimelineViewport width={width} height={height}>
       {isDayTransitioning ? <View style={styles.skeletonStack}><SkeletonCard /><SkeletonCard /></View> : <ItineraryTimeline items={visibleItems} tripId={trip.id} themeMode={themeMode} focusedItemId={focusedItemId} vouchers={vouchers} onPreviewVoucher={onFocusedVoucher} scheduleContext={scheduleContext} onEdit={onEdit} onDelete={onDelete} onUpdateImage={onUpdateImage} onReorder={onReorder} availableDays={days} onMoveToDay={onMoveToDay} onShiftSubsequent={onShiftSubsequent} onInsertAtPosition={onAddAtPosition} />}
     </TimelineViewport>
     <Pressable style={[styles.mapToggle, { alignSelf: 'flex-start', width: 'auto', minHeight: 38, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14, marginVertical: 8 }]} onPress={toggleMap} accessibilityRole="button" accessibilityState={{ expanded: isMapOpen }}><Text numberOfLines={1} style={styles.mapToggleText}>{isMapOpen ? '🗺️ 收合地圖' : '🗺️ 查看地圖路線'}</Text></Pressable>
     {isMapOpen && <View style={[styles.mapPane, { height: Math.min(layout.mapMinHeight, 220), maxHeight: 220 }]}>{isMapLoading ? <SkeletonCard variant="map" /> : <TripMap items={items} day={day} onMarkerPress={onMapMarkerPress} />}</View>}
+    <TripTravelInfoCards tripId={trip.id} vouchers={vouchers} onOpenAll={onOpenVouchers} />
     <RouteOptimizeModal visible={Boolean(optimizationPreview)} originalItems={visibleItems} result={optimizationPreview?.result ?? null} busy={optimizationBusy} onApply={applyOptimization} onCancel={() => { if (!optimizationBusy) setOptimizationPreview(null); }} />
     <ItineraryCardExport visible={exportVisible} data={exportData} themeMode={themeMode} onClose={() => setExportVisible(false)} />
     <Modal visible={moreVisible} transparent animationType="fade" onRequestClose={() => setMoreVisible(false)}>

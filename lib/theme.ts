@@ -35,6 +35,16 @@ export const EDITORIAL_COLORS = {
 // Warm oat/chestnut coffee accent for selected day tabs, the mobile FAB,
 // route actions, and the day hero. The lighter value keeps the editorial
 // palette warm without making the mobile view feel heavy.
+
+export const EDITORIAL_LAYOUT = {
+  contentMaxWidth: 980,
+  pageGutter: 20,
+  sectionGap: 14,
+  cardRadius: 18,
+  controlRadius: 13,
+  touchTarget: 44,
+} as const;
+
 export const MOBILE_ACCENT_COFFEE = '#8C6D58' as const;
 export const DAY_ACTIVE_COLOR = '#8C6D58' as const;
 // Backwards-compatible aliases for callers that still use the previous tokens.

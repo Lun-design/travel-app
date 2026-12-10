@@ -17,4 +17,4 @@ function Journal({ context }: { context: TripModuleContext }) {
   </View>;
 }
 export default function JournalScreen() { return <TripModuleLayout active="journal" title="旅行記帳" eyebrow="TRIP JOURNAL">{(context) => <Journal context={context} />}</TripModuleLayout>; }
-const styles=StyleSheet.create({wrap:{gap:9},intro:{paddingHorizontal:2,paddingVertical:4},title:{fontSize:18,fontWeight:'900',color:EDITORIAL_COLORS.charcoal},hint:{marginTop:4,color:EDITORIAL_COLORS.taupe}});
+const styles=StyleSheet.create({wrap:{gap:9},intro:{paddingHorizontal:15,paddingVertical:15,backgroundColor:EDITORIAL_COLORS.paper,borderWidth:1,borderColor:EDITORIAL_COLORS.line,borderRadius:18,borderLeftWidth:4,borderLeftColor:EDITORIAL_COLORS.terracotta},title:{fontSize:19,fontWeight:'900',color:EDITORIAL_COLORS.charcoal,letterSpacing:-0.3},hint:{marginTop:5,color:EDITORIAL_COLORS.taupe,fontSize:12,lineHeight:18}});

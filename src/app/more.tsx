@@ -36,15 +36,15 @@ export default function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 10 },
-  description: { color: EDITORIAL_COLORS.taupe, fontSize: 12, lineHeight: 18, paddingHorizontal: 2 },
-  item: { minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: EDITORIAL_COLORS.paper },
-  icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: EDITORIAL_COLORS.sand },
+  content: { gap: 12 },
+  description: { color: EDITORIAL_COLORS.taupe, fontSize: 13, lineHeight: 19, paddingHorizontal: 2, marginBottom: 2 },
+  item: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 18, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
+  icon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: EDITORIAL_COLORS.terracottaSoft },
   iconText: { fontSize: 20, color: EDITORIAL_COLORS.charcoal },
   itemCopy: { flex: 1 },
-  itemTitle: { fontSize: 14, fontWeight: '800', color: EDITORIAL_COLORS.charcoal },
+  itemTitle: { fontSize: 15, fontWeight: '900', color: EDITORIAL_COLORS.charcoal },
   copy: { fontSize: 11, color: EDITORIAL_COLORS.taupe, marginTop: 3 },
   chevron: { fontSize: 22, color: EDITORIAL_COLORS.taupe },
-  syncCard: { gap: 8, padding: 14, borderRadius: 14, backgroundColor: EDITORIAL_COLORS.paper },
+  syncCard: { gap: 10, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
   footer: { color: EDITORIAL_COLORS.taupe, fontSize: 11, lineHeight: 17, paddingHorizontal: 2 },
 });

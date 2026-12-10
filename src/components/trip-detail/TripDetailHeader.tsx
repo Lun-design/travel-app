@@ -99,9 +99,9 @@ export function TripDetailHeader({ trip, members, userId, theme, themeMode, inse
 }
 
 const styles = StyleSheet.create({
-  header: { width: '100%', maxWidth: '100%', marginBottom: 8, flexShrink: 0 },
+  header: { width: '100%', maxWidth: '100%', marginBottom: 6, flexShrink: 0 },
   compactHeader: { marginBottom: 6 },
-  titleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0, minHeight: 88, paddingBottom: 8, borderBottomWidth: 1 },
+  titleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, minHeight: 76, paddingBottom: 8, borderBottomWidth: 1 },
   titleCopy: { flex: 1, minWidth: 0 },
   mascot: { flexShrink: 0, alignSelf: 'center' },
   headerActions: { flexDirection: 'row', gap: 4, flexShrink: 0 },
@@ -109,9 +109,9 @@ const styles = StyleSheet.create({
   iconButton: { width: 44, minHeight: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   kicker: { fontSize: 9, fontWeight: '600', letterSpacing: 1, marginBottom: 3 },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { fontSize: 28, fontWeight: '700', letterSpacing: 0.8, fontFamily: Platform.OS === 'web' ? 'Georgia, "PMingLiU", serif' : undefined },
+  title: { fontSize: 30, fontWeight: '800', letterSpacing: 0.1, fontFamily: Platform.OS === 'web' ? 'Georgia, "PMingLiU", serif' : undefined },
   compactTitle: { fontSize: 22 },
-  destination: { fontSize: 11, marginTop: 3 },
+  destination: { fontSize: 11, marginTop: 4, letterSpacing: 0.1 },
   members: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   memberButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   menuOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },

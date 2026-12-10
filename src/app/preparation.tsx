@@ -9,4 +9,4 @@ function Preparation({ context }: { context: TripModuleContext }) {
  </View>;
 }
 export default function PreparationScreen(){return <TripModuleLayout active="preparation" title="旅行準備" eyebrow="TRIP PREPARATION">{(context)=><Preparation context={context}/>}</TripModuleLayout>}
-const styles=StyleSheet.create({wrap:{gap:8},tip:{paddingHorizontal:2,paddingVertical:4},title:{fontSize:18,fontWeight:'900',color:EDITORIAL_COLORS.charcoal},copy:{marginTop:3,fontSize:11,color:EDITORIAL_COLORS.taupe}});
+const styles=StyleSheet.create({wrap:{gap:8},tip:{paddingHorizontal:15,paddingVertical:14,backgroundColor:EDITORIAL_COLORS.paper,borderWidth:1,borderColor:EDITORIAL_COLORS.line,borderRadius:18,borderLeftWidth:4,borderLeftColor:EDITORIAL_COLORS.terracotta},title:{fontSize:19,fontWeight:'900',color:EDITORIAL_COLORS.charcoal,letterSpacing:-0.3},copy:{marginTop:5,fontSize:12,lineHeight:18,color:EDITORIAL_COLORS.taupe}});

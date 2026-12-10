@@ -66,21 +66,21 @@ export function TripTravelInfoCards({ tripId, vouchers, onOpenAll }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { marginTop: 10, marginBottom: 12, padding: 15, borderRadius: 20, backgroundColor: EDITORIAL_COLORS.terracottaSoft, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, gap: 10 },
+  container: { marginTop: 12, marginBottom: 14, padding: 17, borderRadius: 21, backgroundColor: EDITORIAL_COLORS.paper, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, gap: 12, boxShadow: '0px 4px 15px rgba(53,39,27,0.06)' },
   heading: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  eyebrow: { color: EDITORIAL_COLORS.taupe, fontSize: 9, letterSpacing: 1.2, fontWeight: '800' },
-  title: { color: EDITORIAL_COLORS.charcoal, fontSize: 20, fontWeight: '900', marginTop: 2 },
+  eyebrow: { color: EDITORIAL_COLORS.terracotta, fontSize: 9, letterSpacing: 1.4, fontWeight: '900' },
+  title: { color: EDITORIAL_COLORS.charcoal, fontSize: 21, fontWeight: '900', marginTop: 2, letterSpacing: -0.4 },
   manageButton: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 12, backgroundColor: EDITORIAL_COLORS.paper },
   manageText: { color: EDITORIAL_COLORS.terracotta, fontSize: 12, fontWeight: '800' },
   rows: { gap: 9 },
-  infoRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 11, borderRadius: 15, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.paper },
-  iconBox: { width: 42, height: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: EDITORIAL_COLORS.charcoal },
+  infoRow: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 13, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: EDITORIAL_COLORS.line, backgroundColor: EDITORIAL_COLORS.oat },
+  iconBox: { width: 46, height: 46, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: EDITORIAL_COLORS.charcoal },
   icon: { color: EDITORIAL_COLORS.paper, fontSize: 20 },
   rowCopy: { flex: 1, minWidth: 0, gap: 3 },
   rowHeading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  rowTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 14, fontWeight: '900' },
+  rowTitle: { color: EDITORIAL_COLORS.charcoal, fontSize: 15, fontWeight: '900' },
   count: { color: EDITORIAL_COLORS.terracotta, fontSize: 11, fontWeight: '800' },
-  route: { color: EDITORIAL_COLORS.charcoal, fontSize: 16, fontWeight: '900' },
+  route: { color: EDITORIAL_COLORS.charcoal, fontSize: 17, fontWeight: '900' },
   meta: { color: EDITORIAL_COLORS.taupe, fontSize: 11 },
   chevron: { color: EDITORIAL_COLORS.terracotta, fontSize: 23, paddingHorizontal: 3 },
 });
