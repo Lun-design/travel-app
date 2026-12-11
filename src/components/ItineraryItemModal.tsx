@@ -23,6 +23,27 @@ import { getTimeContextLabel } from '@/lib/time-context';
 const categories = ['spot', 'food', 'hotel', 'flight', 'trail', 'outdoor'];
 type AutoHoursStatus = 'idle' | 'loading' | 'found' | 'missing';
 
+/** Extract a useful place query from a pasted Google Maps URL or address. */
+function parsePastedPlaceInput(value: string): { query: string; looksLikeAddress: boolean } {
+  const input = value.trim();
+  if (!input) return { query: '', looksLikeAddress: false };
+  if (/^https?:\/\//iu.test(input)) {
+    try {
+      const url = new URL(input);
+      const query = url.searchParams.get('q')
+        ?? url.searchParams.get('query')
+        ?? url.pathname.match(/\/place\/([^/]+)/iu)?.[1]
+        ?? '';
+      const decoded = decodeURIComponent(query.replace(/\+/gu, ' ')).trim();
+      return { query: decoded, looksLikeAddress: Boolean(decoded) };
+    } catch {
+      return { query: input, looksLikeAddress: true };
+    }
+  }
+  const looksLikeAddress = /\d.{0,18}(?:路|街|段|巷|弄|號|号|丁目|番地|町)|\b\d{3,6}\b/iu.test(input);
+  return { query: input, looksLikeAddress };
+}
+
 type Props = {
   visible: boolean;
   item?: ItineraryItem | null;
@@ -165,16 +186,30 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
 
   async function search() {
     if (savingRef.current || protection.recovery) return;
-    if (name.trim().length < 2) {
+    const pasted = parsePastedPlaceInput(name);
+    const query = pasted.query;
+    if (query.length < 2) {
       setSearchMessage('請輸入至少 2 個字元再搜尋。');
       return;
     }
+    if (query !== name.trim()) setName(query);
     searchController.current.cancel();
     const request = ++searchVersion.current;
     setSearching(true);
     setSearchMessage('');
     try {
-      const nextResults = await searchPlaces(name);
+      // Address input is poorly handled by autocomplete/Nominatim. Use Places
+      // Text Search for an address or pasted Maps URL, then fill the first
+      // matching place directly into the existing form.
+      if (pasted.looksLikeAddress && hasGooglePlacesApiKey()) {
+        const googleResults = await searchGooglePlaces(query);
+        if (request !== searchVersion.current) return;
+        if (googleResults.length) {
+          await chooseResult(googleResults[0]);
+          return;
+        }
+      }
+      const nextResults = await searchPlaces(query);
       if (request !== searchVersion.current) return;
       setResults(nextResults);
       setSearchMessage(nextResults.length ? '' : '找不到結果，請確認名稱或手動調整地圖位置。');
