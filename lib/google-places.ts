@@ -1,6 +1,5 @@
 import type { GeocodingResult } from './geocoding';
 import type { OpeningHours, OpeningHoursDay, OpeningPeriod, Weekday } from './itinerary';
-import { canIssuePlacesRequest, canMakeRequest, isPlacesAuthErrorStatus, markPlacesAuthInvalid } from './places-auth-guard';
 
 const GOOGLE_AUTOCOMPLETE_ENDPOINT = 'https://places.googleapis.com/v1/places:autocomplete';
 const GOOGLE_TEXT_SEARCH_ENDPOINT = 'https://places.googleapis.com/v1/places:searchText';
@@ -350,11 +349,9 @@ export function buildGooglePlacePhotoUrl(reference: unknown, apiKey?: string, ma
 }
 
 async function searchGooglePlacesAutocomplete(query: string, apiKey?: string): Promise<GeocodingResult[]> {
-  if (!canMakeRequest()) throw new Error('AUTH_CIRCUIT_BREAKER_BLOCKED');
   const key = getGoogleApiKey(apiKey);
   const sanitizedQuery = sanitizePlaceSearchQuery(query);
   if (!key) return [];
-  if (!(await canIssuePlacesRequest())) throw new Error('AUTH_CIRCUIT_BREAKER_BLOCKED');
   const response = await fetch(GOOGLE_AUTOCOMPLETE_ENDPOINT, {
     method: 'POST',
     headers: {
@@ -366,7 +363,6 @@ async function searchGooglePlacesAutocomplete(query: string, apiKey?: string): P
     body: JSON.stringify({ input: sanitizedQuery, languageCode: 'zh-TW' }),
   });
   if (!response.ok) {
-    if (isPlacesAuthErrorStatus(response.status)) markPlacesAuthInvalid();
     throw new Error(`Google Places 搜尋失敗 (${response.status})`);
   }
   const payload = await response.json() as GoogleAutocompletePayload;
@@ -415,7 +411,6 @@ function mapTextSearchPlaces(payload: GoogleTextSearchPayload, apiKey?: string):
 }
 
 export async function searchGooglePlacesTextPage(query: string, apiKey?: string, pageToken?: string): Promise<GooglePlaceSearchPage> {
-  if (!canMakeRequest()) throw new Error('AUTH_CIRCUIT_BREAKER_BLOCKED');
   const key = getGoogleApiKey(apiKey);
   const normalizedQuery = sanitizePlaceSearchQuery(query)
     .replace(/[\u0000-\u001F\u007F]/gu, ' ')
@@ -423,7 +418,6 @@ export async function searchGooglePlacesTextPage(query: string, apiKey?: string,
     .trim();
   const normalizedPageToken = typeof pageToken === 'string' ? pageToken.trim() : '';
   if (!key || !normalizedQuery) return { results: [], nextPageToken: null };
-  if (!(await canIssuePlacesRequest())) throw new Error('AUTH_CIRCUIT_BREAKER_BLOCKED');
   const requestBody: { textQuery: string; languageCode: string; pageSize: number; pageToken?: string } = {
     textQuery: normalizedQuery,
     languageCode: 'zh-TW',
@@ -441,7 +435,6 @@ export async function searchGooglePlacesTextPage(query: string, apiKey?: string,
     body: JSON.stringify(requestBody),
   });
   if (!response.ok) {
-    if (isPlacesAuthErrorStatus(response.status)) markPlacesAuthInvalid();
     throw new Error(`Google Places Text Search failed (${response.status})`);
   }
   const payload = await response.json() as GoogleTextSearchPayload;
@@ -469,10 +462,8 @@ export async function searchGooglePlaces(query: string, apiKey?: string): Promis
 }
 
 export async function fetchGooglePlaceDetails(placeId: string, apiKey?: string): Promise<GeocodingResult> {
-  if (!canMakeRequest()) throw new Error('AUTH_CIRCUIT_BREAKER_BLOCKED');
   const key = getGoogleApiKey(apiKey);
   if (!key) throw new Error('尚未設定 Google Places API Key');
-  if (!(await canIssuePlacesRequest())) throw new Error('Places session expired');
   const normalizedId = normalizePlaceId(placeId);
   const response = await fetch(`${GOOGLE_DETAILS_ENDPOINT}/${encodeURIComponent(normalizedId)}?languageCode=zh-TW`, {
     headers: {
@@ -482,7 +473,6 @@ export async function fetchGooglePlaceDetails(placeId: string, apiKey?: string):
     },
   });
   if (!response.ok) {
-    if (isPlacesAuthErrorStatus(response.status)) markPlacesAuthInvalid();
     throw new Error(`Google Place 詳細資料取得失敗 (${response.status})`);
   }
   return parseGooglePlaceDetails(await response.json() as GooglePlaceDetailsPayload);
