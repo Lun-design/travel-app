@@ -19,6 +19,7 @@ import { useFormDraft } from '../hooks/useFormDraft';
 import { FormDraftNotice } from './FormDraftNotice';
 import { FormModalLayout } from './FormModalLayout';
 import { getTimeContextLabel } from '@/lib/time-context';
+import { resolveGoogleMapsShortUrl } from '@/lib/google-maps-link';
 
 const categories = ['spot', 'food', 'hotel', 'flight', 'trail', 'outdoor'];
 type AutoHoursStatus = 'idle' | 'loading' | 'found' | 'missing';
@@ -129,6 +130,7 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
   const [searchMessage, setSearchMessage] = useState('');
   const [mapsUrlImported, setMapsUrlImported] = useState(false);
   const [mapsShortLink, setMapsShortLink] = useState(false);
+  const [mapsResolving, setMapsResolving] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [showOpeningHours, setShowOpeningHours] = useState(false);
   const [showAiInput, setShowAiInput] = useState(false);
@@ -147,6 +149,7 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
   const nextInsertPosition = useRef<number | null | undefined>(insertPosition);
   const insertionDay = useRef(day);
   const searchController = useRef(createDebouncedGeocodingSearch(searchPlaces, 400));
+  const mapsResolveController = useRef<AbortController | null>(null);
   const autocompleteEnabled = canAutocompletePlaces();
   const titleValid = canSaveItineraryItem(name);
 
@@ -172,6 +175,7 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     setSearchMessage('');
     setMapsUrlImported(false);
     setMapsShortLink(false);
+    setMapsResolving(false);
     setShowMore(Boolean(item));
     setShowOpeningHours(false);
     setShowAiInput(false);
@@ -186,12 +190,46 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     nextInsertPosition.current = insertPosition;
     insertionDay.current = day;
     searchController.current.cancel();
-    return () => { formVersion.current++; searchVersion.current++; searchController.current.cancel(); };
+    mapsResolveController.current?.abort();
+    return () => { formVersion.current++; searchVersion.current++; searchController.current.cancel(); mapsResolveController.current?.abort(); };
     // Day changes after a confirmed save must not erase a continued draft.
   }, [visible, item?.id, context.tripId]);
 
   useEffect(() => {
-    if (!visible || !autocompleteEnabled) return;
+    if (!visible) return;
+    if (isGoogleMapsShortUrl(name)) {
+      const request = ++searchVersion.current;
+      searchController.current.cancel();
+      mapsResolveController.current?.abort();
+      const controller = new AbortController();
+      mapsResolveController.current = controller;
+      setResults([]);
+      setSearching(false);
+      setMapsShortLink(true);
+      setMapsResolving(true);
+      setSearchMessage('正在自動解析 Google Maps 網址…');
+      const timer = setTimeout(() => {
+        void resolveGoogleMapsShortUrl(name.trim(), controller.signal).then((expandedUrl) => {
+          if (request !== searchVersion.current) return;
+          setMapsResolving(false);
+          if (!applyPastedGoogleMapsUrl(expandedUrl)) {
+            setMapsShortLink(true);
+            setSearchMessage('已展開網址，但沒有取得可帶入的地點資料。你可以開啟地圖確認地點。');
+          } else {
+            setMapsShortLink(false);
+          }
+        }).catch((error: unknown) => {
+          if (request !== searchVersion.current || controller.signal.aborted) return;
+          setMapsResolving(false);
+          setMapsShortLink(true);
+          setSearchMessage(error instanceof Error && error.message === 'resolution_timeout'
+            ? 'Google Maps 網址解析逾時，請稍後重試或開啟地圖查看。'
+            : 'Google Maps 網址暫時無法自動解析，請稍後重試或開啟地圖查看。');
+        });
+      }, 350);
+      return () => { clearTimeout(timer); controller.abort(); };
+    }
+    if (mapsUrlImported || !autocompleteEnabled) return;
     if (suppressNextSearch.current) {
       suppressNextSearch.current = false;
       return;
@@ -215,7 +253,7 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
       setSearchMessage(error instanceof Error ? error.message : '搜尋失敗，請稍後再試。');
     });
     return () => searchController.current.cancel();
-  }, [autocompleteEnabled, name, visible]);
+  }, [autocompleteEnabled, mapsUrlImported, name, visible]);
 
   const initialDraft = { name: item?.location_name ?? '', address: item?.address ?? '', time: formatTimeHHmm(item?.time) ?? item?.time ?? '', category: item?.category ?? 'spot', estimatedCost: item?.estimated_cost != null ? String(item.estimated_cost) : '', openingHours: item?.opening_hours ?? null, difficulty: item?.difficulty ?? '', notes: item?.notes ?? '', reservationTags: normalizeReservationTags(item?.reservation_tags), lat: item?.latitude ?? null, lng: item?.longitude ?? null, photoReference: item?.photo_reference ?? item?.photoReference ?? null, selectedDay: item?.day_number ?? day };
   const draftValue = { name, address, time, category, estimatedCost, openingHours, difficulty, notes, reservationTags, lat, lng, photoReference, selectedDay };
@@ -265,7 +303,6 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     if (!place) return false;
     searchVersion.current++;
     searchController.current.cancel();
-    suppressNextSearch.current = true;
     setSearching(false);
     setResults([]);
     setName(place.title);
@@ -573,14 +610,14 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
         {aiMessage ? <Text style={styles.aiMessage}>{aiMessage}</Text> : null}
       </View> : null}
       <View style={styles.searchRow}>
-        <TextInput editable={!saving} style={[styles.input, styles.flex]} placeholder="例如：台北 101 或 Google Maps 網址" value={name} onChangeText={(value) => { searchVersion.current++; searchController.current.cancel(); setSearching(false); setAiParsing(false); setResults([]); setSearchMessage(''); setMapsUrlImported(false); setMapsShortLink(false); if (!applyPastedGoogleMapsUrl(value)) { setName(value); if (isGoogleMapsShortUrl(value)) { suppressNextSearch.current = true; setMapsShortLink(true); setSearchMessage('這是 Google Maps 短網址，無法直接解析名稱；可開啟地圖查看。'); } } }} onSubmitEditing={() => { if (!mapsUrlImported && !mapsShortLink) void search(); }} returnKeyType="search" />
-        <Pressable accessibilityRole="button" accessibilityLabel={mapsShortLink ? '開啟 Google Maps 短網址' : mapsUrlImported ? '已從 Google Maps 網址帶入' : '搜尋景點'} style={[styles.search, (mapsUrlImported || mapsShortLink) && styles.searchImported]} onPress={() => { if (mapsShortLink) void openAddressInMaps(); else if (!mapsUrlImported) void search(); }} disabled={searching || mapsUrlImported}>{searching ? <ActivityIndicator color="white" /> : <Text style={styles.white}>{mapsShortLink ? '開啟地圖' : mapsUrlImported ? '已帶入' : '搜尋'}</Text>}</Pressable>
+      <TextInput editable={!saving} style={[styles.input, styles.flex]} placeholder="例如：台北 101 或 Google Maps 網址" value={name} onChangeText={(value) => { searchVersion.current++; searchController.current.cancel(); mapsResolveController.current?.abort(); setMapsResolving(false); setSearching(false); setAiParsing(false); setResults([]); setSearchMessage(''); setMapsUrlImported(false); setMapsShortLink(isGoogleMapsShortUrl(value)); if (!applyPastedGoogleMapsUrl(value)) setName(value); }} onSubmitEditing={() => { if (!mapsUrlImported && !mapsShortLink && !mapsResolving) void search(); }} returnKeyType="search" />
+        <Pressable accessibilityRole="button" accessibilityLabel={mapsResolving ? '正在解析 Google Maps 網址' : mapsShortLink ? '開啟 Google Maps 短網址' : mapsUrlImported ? '已從 Google Maps 網址帶入' : '搜尋景點'} style={[styles.search, (mapsUrlImported || mapsShortLink) && styles.searchImported]} onPress={() => { if (mapsShortLink && !mapsResolving) void openAddressInMaps(); else if (!mapsUrlImported && !mapsResolving) void search(); }} disabled={searching || mapsUrlImported || mapsResolving}>{searching || mapsResolving ? <ActivityIndicator color="white" /> : <Text style={styles.white}>{mapsShortLink ? '開啟地圖' : mapsUrlImported ? '已帶入' : '搜尋'}</Text>}</Pressable>
       </View>
-      {category !== 'flight' ? <Text style={styles.searchHint}>{mapsShortLink ? '短網址不含地點資料；開啟地圖後可複製完整網址或手動輸入名稱。' : mapsUrlImported ? '已從網址帶入地點資料，不需要再搜尋。' : autocompleteEnabled ? '停止輸入 400ms 後會自動搜尋；也可按搜尋。' : '可按 Enter 或搜尋按鈕查詢 OpenStreetMap。'}</Text> : null}
+      {category !== 'flight' ? <Text style={styles.searchHint}>{mapsResolving ? '正在展開短網址並帶入地點資訊…' : mapsShortLink ? '網址解析失敗時可直接開啟 Google Maps 查看。' : mapsUrlImported ? '已從網址帶入地點資料，不需要再搜尋。' : autocompleteEnabled ? '停止輸入 400ms 後會自動搜尋；也可按搜尋。' : '可按 Enter 或搜尋按鈕查詢 OpenStreetMap。'}</Text> : null}
       {category !== 'flight' && results.length ? <View style={styles.results}>{results.map((result) => <Pressable key={result.id} style={styles.result} onPress={() => chooseResult(result)}><Text style={styles.resultTitle}>{result.title}</Text><Text style={styles.resultAddress} numberOfLines={2}>{result.displayName}</Text>{result.openingHours ? <Text style={styles.resultHours}>✓ 找到營業時間</Text> : null}</Pressable>)}<Text style={styles.attribution}>{attribution}</Text></View> : null}
       {category !== 'flight' && searchMessage ? <Text style={styles.searchMessage}>{searchMessage}</Text> : null}
-      {category !== 'flight' && !searching && !results.length && searchMessage && (mapsShortLink || parsePastedPlaceInput(name).looksLikeAddress) ? <View style={styles.addressFallback}>
-        <Text style={styles.fallbackHint}>{mapsShortLink ? 'Google Maps 短網址沒有可直接帶入的地點資訊。開啟後可查看地點名稱。' : '免費地圖資料沒有找到這個地點。你可以到 Google Maps 查看名稱，再回來手動新增。'}</Text>
+      {category !== 'flight' && !searching && !mapsResolving && !results.length && searchMessage && (mapsShortLink || parsePastedPlaceInput(name).looksLikeAddress) ? <View style={styles.addressFallback}>
+        <Text style={styles.fallbackHint}>{mapsShortLink ? '這個短網址目前無法讀取可帶入的地點資料，你仍可直接開啟 Google Maps 查看。' : '免費地圖資料沒有找到這個地點。你可以到 Google Maps 查看名稱，再回來手動新增。'}</Text>
         <View style={styles.fallbackActions}>
           <Pressable accessibilityRole="button" style={styles.fallbackSecondary} onPress={() => void openAddressInMaps()}><Text style={styles.fallbackSecondaryText}>{mapsShortLink ? '開啟 Google Maps' : '在 Google Maps 查看'}</Text></Pressable>
           {!mapsShortLink ? <Pressable accessibilityRole="button" style={styles.fallbackPrimary} onPress={useSearchTextAsAddress}><Text style={styles.white}>將文字帶入地址</Text></Pressable> : null}
