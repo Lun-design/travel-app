@@ -59,8 +59,23 @@ function parseGoogleMapsPlaceUrl(value: string): PastedMapsPlace | null {
     const pathValue = pathText ? decode(pathText) : '';
     const queryValue = queryText ? decode(queryText) : '';
     const isAddress = (text: string) => /\d.{0,18}(?:路|街|段|巷|弄|號|号|丁目|番地|町)|\b\d{3,6}\b/iu.test(text);
-    const title = pathValue && !isAddress(pathValue) ? pathValue : queryValue && !isAddress(queryValue) ? queryValue : '';
-    const address = [pathValue, queryValue].find((text) => text && isAddress(text)) ?? '';
+    const candidates = [pathValue, queryValue].filter(Boolean);
+    const splitAddress = (text: string) => {
+      const match = text.match(/^(.+?\d{1,4}\s*[號号])\s*(.+)$/u);
+      const possibleTitle = match?.[2]?.trim();
+      // Google Maps sometimes joins the address and venue name into one slug
+      // (for example, "...思源街16號公館新僑園"). Keep them separate so the
+      // required itinerary title is populated instead of leaving Save disabled.
+      if (match && possibleTitle && /[A-Za-z\u4e00-\u9fff\u3040-\u30ff]/u.test(possibleTitle)) {
+        return { address: match[1].trim(), title: possibleTitle };
+      }
+      return { address: text, title: '' };
+    };
+    const splitCandidates = candidates.map(splitAddress);
+    const title = candidates.find((text) => !isAddress(text)) ?? splitCandidates.find((part) => part.title)?.title ?? '';
+    const address = splitCandidates.find((part) => part.title)?.address
+      ?? candidates.find((text) => isAddress(text))
+      ?? '';
     const coordinatesText = `${url.pathname}${url.search}${url.hash}`;
     const coordinateMatch = coordinatesText.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/u)
       ?? coordinatesText.match(/!3d(-?\d+(?:\.\d+)?).*?!4d(-?\d+(?:\.\d+)?)/u);
