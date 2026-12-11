@@ -4,7 +4,7 @@ import { saveItineraryItem } from '@/lib/itinerary-api';
 import { supabase } from '@/lib/supabase';
 import { resolveItineraryContext } from '@/lib/itinerary';
 import { useActiveTripId } from '@/contexts/ActiveTripContext';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { canSaveItineraryItem, submitItineraryItem, type ItineraryItem, type OpeningHours } from '@/lib/itinerary';
 import { canAutocompletePlaces, createDebouncedGeocodingSearch, fetchOverpassOpeningHours, getGeocodingAttribution, searchPlaces, type GeocodingResult } from '@/lib/geocoding';
 import { fetchGooglePlaceDetails, hasGooglePlacesApiKey, searchGooglePlaces } from '@/lib/google-places';
@@ -214,6 +214,29 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     } finally {
       if (request === searchVersion.current) setSearching(false);
     }
+  }
+
+  async function openAddressInMaps() {
+    const query = parsePastedPlaceInput(name).query.trim();
+    if (!query) return;
+    try {
+      await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`);
+    } catch {
+      setSearchMessage('無法開啟 Google Maps，請稍後再試；你的輸入內容已保留。');
+    }
+  }
+
+  function useSearchTextAsAddress() {
+    const query = parsePastedPlaceInput(name).query.trim();
+    if (!query) return;
+    searchVersion.current++;
+    searchController.current.cancel();
+    setSearching(false);
+    setResults([]);
+    setName('');
+    setAddress(query);
+    setShowMore(true);
+    setSearchMessage('地址已帶入，請輸入景點名稱後儲存。');
   }
 
   async function chooseResult(result: GeocodingResult): Promise<boolean> {
@@ -481,6 +504,13 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
       {category !== 'flight' ? <Text style={styles.searchHint}>{autocompleteEnabled ? '停止輸入 400ms 後會自動搜尋；也可按搜尋。' : '可按 Enter 或搜尋按鈕查詢 OpenStreetMap。'}</Text> : null}
       {category !== 'flight' && results.length ? <View style={styles.results}>{results.map((result) => <Pressable key={result.id} style={styles.result} onPress={() => chooseResult(result)}><Text style={styles.resultTitle}>{result.title}</Text><Text style={styles.resultAddress} numberOfLines={2}>{result.displayName}</Text>{result.openingHours ? <Text style={styles.resultHours}>✓ 找到營業時間</Text> : null}</Pressable>)}<Text style={styles.attribution}>{attribution}</Text></View> : null}
       {category !== 'flight' && searchMessage ? <Text style={styles.searchMessage}>{searchMessage}</Text> : null}
+      {category !== 'flight' && !searching && !results.length && searchMessage && parsePastedPlaceInput(name).looksLikeAddress ? <View style={styles.addressFallback}>
+        <Text style={styles.fallbackHint}>免費地圖資料沒有找到這個地點。你可以到 Google Maps 查看名稱，再回來手動新增。</Text>
+        <View style={styles.fallbackActions}>
+          <Pressable accessibilityRole="button" style={styles.fallbackSecondary} onPress={() => void openAddressInMaps()}><Text style={styles.fallbackSecondaryText}>在 Google Maps 查看</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.fallbackPrimary} onPress={useSearchTextAsAddress}><Text style={styles.white}>將文字帶入地址</Text></Pressable>
+        </View>
+      </View> : null}
 
       <Pressable accessibilityRole="button" accessibilityLabel="更多景點設定" accessibilityState={{ expanded: showMore }} style={styles.moreButton} onPress={() => setShowMore((current) => !current)}><Text style={styles.moreText}>{showMore ? '收合更多設定' : '更多設定（地址、時間、費用、營業時間）'}</Text></Pressable>
       {showMore ? <View style={styles.morePanel}>
@@ -549,6 +579,12 @@ const styles = StyleSheet.create({
   resultHours: { color: '#16a34a', fontSize: 12, fontWeight: '700', marginTop: 4 },
   attribution: { color: '#94a3b8', fontSize: 10, padding: 8, textAlign: 'right' },
   searchMessage: { color: '#475569', fontSize: 12 },
+  addressFallback: { gap: 9, padding: 12, borderRadius: 10, backgroundColor: EDITORIAL_COLORS.sand, borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
+  fallbackHint: { color: EDITORIAL_COLORS.taupe, fontSize: 12, lineHeight: 18 },
+  fallbackActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  fallbackSecondary: { minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: 9, backgroundColor: EDITORIAL_COLORS.paper, borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
+  fallbackSecondaryText: { color: EDITORIAL_COLORS.charcoal, fontSize: 12, fontWeight: '700' },
+  fallbackPrimary: { minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: 9, backgroundColor: EDITORIAL_COLORS.terracotta },
   moreButton: { minHeight: 44, justifyContent: 'center', marginTop: 5, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10, backgroundColor: EDITORIAL_COLORS.sand, borderWidth: 1, borderColor: EDITORIAL_COLORS.line },
   moreText: { color: EDITORIAL_COLORS.terracotta, fontWeight: '800' },
   morePanel: { gap: 10, paddingTop: 2 },
