@@ -37,6 +37,23 @@ type NominatimResult = {
   osm_type?: string;
   osm_id?: number | string;
 };
+type PhotonFeature = {
+  geometry?: { coordinates?: [number, number] };
+  properties?: {
+    osm_id?: number;
+    osm_type?: string;
+    name?: string;
+    street?: string;
+    housenumber?: string;
+    postcode?: string;
+    district?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    osm_key?: string;
+    osm_value?: string;
+  };
+};
 type GeocodingSearch = (query: string) => Promise<GeocodingResult[]>;
 
 const PUBLIC_NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
@@ -203,6 +220,65 @@ async function requestNominatim(query: string): Promise<GeocodingResult[]> {
   }
 }
 
+async function requestPhoton(query: string): Promise<GeocodingResult[]> {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=${NOMINATIM_RESULT_LIMIT}&lang=zh`;
+  const response = await fetch(url, { headers: { Accept: 'application/geo+json, application/json' } });
+  if (!response.ok) throw new Error(`Photon geocoding failed (${response.status})`);
+  const payload = await response.json() as { features?: PhotonFeature[] };
+  return (payload.features ?? []).flatMap((feature, index) => {
+    const properties = feature.properties;
+    const coordinates = feature.geometry?.coordinates;
+    const longitude = Number(coordinates?.[0]);
+    const latitude = Number(coordinates?.[1]);
+    if (!properties || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
+    const title = properties.name?.trim() || [properties.street, properties.housenumber].filter(Boolean).join(' ');
+    if (!title) return [];
+    const displayName = [
+      properties.street && !title.includes(properties.street) ? properties.street : '',
+      properties.housenumber,
+      properties.district,
+      properties.city,
+      properties.state,
+      properties.postcode,
+      properties.country,
+    ].filter(Boolean).join(', ') || title;
+    const osmType = properties.osm_type === 'N' ? 'node' : properties.osm_type === 'W' ? 'way' : properties.osm_type === 'R' ? 'relation' : undefined;
+    return [{
+      id: `photon:${properties.osm_type ?? 'place'}:${properties.osm_id ?? `${latitude},${longitude}`}:${index}`,
+      title,
+      displayName,
+      latitude,
+      longitude,
+      provider: 'osm' as const,
+      ...(properties.osm_key || properties.osm_value ? { types: [properties.osm_key, properties.osm_value].filter((value): value is string => Boolean(value)) } : {}),
+      ...(osmType ? { osmType } : {}),
+      ...(Number.isInteger(properties.osm_id) ? { osmId: properties.osm_id } : {}),
+    }];
+  });
+}
+
+async function requestAddressFallback(query: string): Promise<GeocodingResult[]> {
+  const withoutPostcode = query.replace(/^\s*\d{3,6}\s*/u, '').trim();
+  const variants = [...new Set([query, withoutPostcode, withoutPostcode.replace(/臺/gu, '台')].filter(Boolean))];
+  for (const variant of variants) {
+    try {
+      const results = await requestNominatim(variant);
+      if (results.length) return results;
+    } catch (error) {
+      console.warn('[geocoding] Nominatim address lookup failed', error);
+    }
+  }
+  for (const variant of variants) {
+    try {
+      const results = await requestPhoton(variant);
+      if (results.length) return results;
+    } catch (error) {
+      console.warn('[geocoding] Photon address lookup failed', error);
+    }
+  }
+  return [];
+}
+
 export const searchNominatim = createCachedGeocodingSearch(requestNominatim);
 
 /**
@@ -217,7 +293,8 @@ export const searchPlaces = createCachedGeocodingSearch(async (query) => {
       console.error('[geocoding] Google Places unavailable, falling back to Nominatim', error);
     }
   }
-  return requestNominatim(query);
+  const isAddressQuery = /\d.{0,18}(?:路|街|段|巷|弄|號|号|丁目|番地|町)|\b\d{3,6}\b/iu.test(query);
+  return isAddressQuery ? requestAddressFallback(query) : requestNominatim(query);
 });
 
 const overpassEndpoint = (process.env.EXPO_PUBLIC_OVERPASS_URL || 'https://overpass-api.de/api/interpreter').replace(/\/$/, '');
