@@ -23,6 +23,8 @@ import { getTimeContextLabel } from '@/lib/time-context';
 const categories = ['spot', 'food', 'hotel', 'flight', 'trail', 'outdoor'];
 type AutoHoursStatus = 'idle' | 'loading' | 'found' | 'missing';
 
+type PastedMapsPlace = { title: string; address: string; latitude?: number; longitude?: number };
+
 /** Extract a useful place query from a pasted Google Maps URL or address. */
 function parsePastedPlaceInput(value: string): { query: string; looksLikeAddress: boolean } {
   const input = value.trim();
@@ -42,6 +44,44 @@ function parsePastedPlaceInput(value: string): { query: string; looksLikeAddress
   }
   const looksLikeAddress = /\d.{0,18}(?:路|街|段|巷|弄|號|号|丁目|番地|町)|\b\d{3,6}\b/iu.test(input);
   return { query: input, looksLikeAddress };
+}
+
+function parseGoogleMapsPlaceUrl(value: string): PastedMapsPlace | null {
+  try {
+    const url = new URL(value.trim());
+    if (!/(?:^|\.)google\.[a-z.]+$/iu.test(url.hostname)) return null;
+    const placePath = url.pathname.match(/\/place\/([^/]+)/iu)?.[1];
+    const searchPath = url.pathname.match(/\/maps\/search\/([^/]+)/iu)?.[1];
+    const queryText = url.searchParams.get('query') ?? url.searchParams.get('q') ?? '';
+    const decode = (text: string) => decodeURIComponent(text.replace(/\+/gu, ' ')).trim();
+    const pathText = placePath ?? searchPath ?? '';
+    const pathValue = pathText ? decode(pathText) : '';
+    const queryValue = queryText ? decode(queryText) : '';
+    const isAddress = (text: string) => /\d.{0,18}(?:路|街|段|巷|弄|號|号|丁目|番地|町)|\b\d{3,6}\b/iu.test(text);
+    const title = pathValue && !isAddress(pathValue) ? pathValue : queryValue && !isAddress(queryValue) ? queryValue : '';
+    const address = [pathValue, queryValue].find((text) => text && isAddress(text)) ?? '';
+    const coordinatesText = `${url.pathname}${url.search}${url.hash}`;
+    const coordinateMatch = coordinatesText.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/u)
+      ?? coordinatesText.match(/!3d(-?\d+(?:\.\d+)?).*?!4d(-?\d+(?:\.\d+)?)/u);
+    const latitude = coordinateMatch ? Number(coordinateMatch[1]) : undefined;
+    const longitude = coordinateMatch ? Number(coordinateMatch[2]) : undefined;
+    const validCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
+      && Math.abs(latitude!) <= 90 && Math.abs(longitude!) <= 180;
+    if (!title && !address && !validCoordinates) return null;
+    return { title, address, ...(validCoordinates ? { latitude, longitude } : {}) };
+  } catch {
+    return null;
+  }
+}
+
+function isGoogleMapsShortUrl(value: string): boolean {
+  try {
+    const url = new URL(value.trim());
+    return url.hostname.toLocaleLowerCase() === 'maps.app.goo.gl'
+      || (url.hostname.toLocaleLowerCase() === 'goo.gl' && url.pathname.toLocaleLowerCase().startsWith('/maps/'));
+  } catch {
+    return false;
+  }
 }
 
 type Props = {
@@ -87,6 +127,8 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
   const [results, setResults] = useState<GeocodingResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchMessage, setSearchMessage] = useState('');
+  const [mapsUrlImported, setMapsUrlImported] = useState(false);
+  const [mapsShortLink, setMapsShortLink] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [showOpeningHours, setShowOpeningHours] = useState(false);
   const [showAiInput, setShowAiInput] = useState(false);
@@ -128,6 +170,8 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     setPhotoReference(item?.photo_reference ?? item?.photoReference ?? null);
     setResults([]);
     setSearchMessage('');
+    setMapsUrlImported(false);
+    setMapsShortLink(false);
     setShowMore(Boolean(item));
     setShowOpeningHours(false);
     setShowAiInput(false);
@@ -216,7 +260,38 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     }
   }
 
+  function applyPastedGoogleMapsUrl(value: string): boolean {
+    const place = parseGoogleMapsPlaceUrl(value);
+    if (!place) return false;
+    searchVersion.current++;
+    searchController.current.cancel();
+    suppressNextSearch.current = true;
+    setSearching(false);
+    setResults([]);
+    setName(place.title);
+    if (place.address) setAddress(place.address);
+    if (place.latitude !== undefined && place.longitude !== undefined) {
+      setLat(place.latitude);
+      setLng(place.longitude);
+    }
+    setShowMore(true);
+    setMapsUrlImported(true);
+    setSearchMessage(place.title
+      ? '已從 Google Maps 網址帶入景點名稱與可取得的地點資料。'
+      : '已從 Google Maps 網址帶入地址或座標，請補上景點名稱。');
+    return true;
+  }
+
   async function openAddressInMaps() {
+    const rawInput = name.trim();
+    if (/^https?:\/\//iu.test(rawInput)) {
+      try {
+        await Linking.openURL(rawInput);
+      } catch {
+        setSearchMessage('無法開啟 Google Maps，請稍後再試；你的輸入內容已保留。');
+      }
+      return;
+    }
     const query = parsePastedPlaceInput(name).query.trim();
     if (!query) return;
     try {
@@ -498,17 +573,17 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
         {aiMessage ? <Text style={styles.aiMessage}>{aiMessage}</Text> : null}
       </View> : null}
       <View style={styles.searchRow}>
-        <TextInput editable={!saving} style={[styles.input, styles.flex]} placeholder="例如：台北 101" value={name} onChangeText={(value) => { searchVersion.current++; searchController.current.cancel(); setSearching(false); setAiParsing(false); setResults([]); setName(value); }} onSubmitEditing={() => void search()} returnKeyType="search" />
-        <Pressable accessibilityRole="button" accessibilityLabel="搜尋景點" style={styles.search} onPress={() => void search()} disabled={searching}>{searching ? <ActivityIndicator color="white" /> : <Text style={styles.white}>搜尋</Text>}</Pressable>
+        <TextInput editable={!saving} style={[styles.input, styles.flex]} placeholder="例如：台北 101 或 Google Maps 網址" value={name} onChangeText={(value) => { searchVersion.current++; searchController.current.cancel(); setSearching(false); setAiParsing(false); setResults([]); setSearchMessage(''); setMapsUrlImported(false); setMapsShortLink(false); if (!applyPastedGoogleMapsUrl(value)) { setName(value); if (isGoogleMapsShortUrl(value)) { suppressNextSearch.current = true; setMapsShortLink(true); setSearchMessage('這是 Google Maps 短網址，無法直接解析名稱；可開啟地圖查看。'); } } }} onSubmitEditing={() => { if (!mapsUrlImported && !mapsShortLink) void search(); }} returnKeyType="search" />
+        <Pressable accessibilityRole="button" accessibilityLabel={mapsShortLink ? '開啟 Google Maps 短網址' : mapsUrlImported ? '已從 Google Maps 網址帶入' : '搜尋景點'} style={[styles.search, (mapsUrlImported || mapsShortLink) && styles.searchImported]} onPress={() => { if (mapsShortLink) void openAddressInMaps(); else if (!mapsUrlImported) void search(); }} disabled={searching || mapsUrlImported}>{searching ? <ActivityIndicator color="white" /> : <Text style={styles.white}>{mapsShortLink ? '開啟地圖' : mapsUrlImported ? '已帶入' : '搜尋'}</Text>}</Pressable>
       </View>
-      {category !== 'flight' ? <Text style={styles.searchHint}>{autocompleteEnabled ? '停止輸入 400ms 後會自動搜尋；也可按搜尋。' : '可按 Enter 或搜尋按鈕查詢 OpenStreetMap。'}</Text> : null}
+      {category !== 'flight' ? <Text style={styles.searchHint}>{mapsShortLink ? '短網址不含地點資料；開啟地圖後可複製完整網址或手動輸入名稱。' : mapsUrlImported ? '已從網址帶入地點資料，不需要再搜尋。' : autocompleteEnabled ? '停止輸入 400ms 後會自動搜尋；也可按搜尋。' : '可按 Enter 或搜尋按鈕查詢 OpenStreetMap。'}</Text> : null}
       {category !== 'flight' && results.length ? <View style={styles.results}>{results.map((result) => <Pressable key={result.id} style={styles.result} onPress={() => chooseResult(result)}><Text style={styles.resultTitle}>{result.title}</Text><Text style={styles.resultAddress} numberOfLines={2}>{result.displayName}</Text>{result.openingHours ? <Text style={styles.resultHours}>✓ 找到營業時間</Text> : null}</Pressable>)}<Text style={styles.attribution}>{attribution}</Text></View> : null}
       {category !== 'flight' && searchMessage ? <Text style={styles.searchMessage}>{searchMessage}</Text> : null}
-      {category !== 'flight' && !searching && !results.length && searchMessage && parsePastedPlaceInput(name).looksLikeAddress ? <View style={styles.addressFallback}>
-        <Text style={styles.fallbackHint}>免費地圖資料沒有找到這個地點。你可以到 Google Maps 查看名稱，再回來手動新增。</Text>
+      {category !== 'flight' && !searching && !results.length && searchMessage && (mapsShortLink || parsePastedPlaceInput(name).looksLikeAddress) ? <View style={styles.addressFallback}>
+        <Text style={styles.fallbackHint}>{mapsShortLink ? 'Google Maps 短網址沒有可直接帶入的地點資訊。開啟後可查看地點名稱。' : '免費地圖資料沒有找到這個地點。你可以到 Google Maps 查看名稱，再回來手動新增。'}</Text>
         <View style={styles.fallbackActions}>
-          <Pressable accessibilityRole="button" style={styles.fallbackSecondary} onPress={() => void openAddressInMaps()}><Text style={styles.fallbackSecondaryText}>在 Google Maps 查看</Text></Pressable>
-          <Pressable accessibilityRole="button" style={styles.fallbackPrimary} onPress={useSearchTextAsAddress}><Text style={styles.white}>將文字帶入地址</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.fallbackSecondary} onPress={() => void openAddressInMaps()}><Text style={styles.fallbackSecondaryText}>{mapsShortLink ? '開啟 Google Maps' : '在 Google Maps 查看'}</Text></Pressable>
+          {!mapsShortLink ? <Pressable accessibilityRole="button" style={styles.fallbackPrimary} onPress={useSearchTextAsAddress}><Text style={styles.white}>將文字帶入地址</Text></Pressable> : null}
         </View>
       </View> : null}
 
@@ -571,6 +646,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   searchRow: { flexDirection: 'row', gap: 8 },
   search: { minWidth: 66, minHeight: 48, backgroundColor: EDITORIAL_COLORS.charcoal, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15 },
+  searchImported: { backgroundColor: EDITORIAL_COLORS.terracotta },
   searchHint: { color: EDITORIAL_COLORS.taupe, fontSize: 12 },
   results: { borderWidth: 1, borderColor: EDITORIAL_COLORS.line, borderRadius: 10, overflow: 'hidden', backgroundColor: EDITORIAL_COLORS.paper },
   result: { minHeight: 52, justifyContent: 'center', padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: EDITORIAL_COLORS.line },
