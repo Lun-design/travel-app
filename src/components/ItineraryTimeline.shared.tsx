@@ -811,7 +811,7 @@ const styles = {
   categoryBadgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3, flexShrink: 1 } as const,
   // Navigation is a compact pill; the linedog sits inside rather than in the
   // category badge so the card header stays clean on narrow screens.
-  navigationButton: { alignSelf: 'flex-start', width: 'auto', maxWidth: '100%', minWidth: 0, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 9, borderWidth: 0, paddingHorizontal: 9, paddingVertical: 4 } as const,
+  navigationButton: { alignSelf: 'flex-end', width: 'auto', maxWidth: '100%', minWidth: 0, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 9, borderWidth: 0, paddingHorizontal: 9, paddingVertical: 4 } as const,
   navigation: { color: EDITORIAL_COLORS.terracotta, fontSize: 11, fontWeight: '800', flexShrink: 1 } as const,
   thumbnailOverlay: { position: 'absolute', left: 0, top: 0, width: 64, height: 64, borderRadius: 16, zIndex: 3 } as const,
   lightboxBackdrop: { flex: 1, backgroundColor: 'rgba(28,25,23,0.9)', alignItems: 'center', justifyContent: 'center' } as const,
