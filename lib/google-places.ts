@@ -452,6 +452,11 @@ export async function searchGooglePlaces(query: string, apiKey?: string): Promis
   const key = getGoogleApiKey(apiKey);
   const normalizedQuery = sanitizePlaceSearchQuery(query);
   if (!key || !normalizedQuery) return [];
+  // Full street addresses are better handled by Text Search; sending them
+  // through Autocomplete first spends an extra Places request without helping
+  // identify the establishment at that address.
+  const isAddressQuery = /\d.{0,18}(?:路|街|段|巷|弄|號|号|丁目|番地|町)|\b\d{3,6}\b/iu.test(normalizedQuery);
+  if (isAddressQuery) return searchGooglePlacesText(normalizedQuery, key);
   try {
     const results = await searchGooglePlacesAutocomplete(normalizedQuery, key);
     if (results.length) return results;

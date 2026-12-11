@@ -198,19 +198,14 @@ export function ItineraryItemModal({ visible, item, day: dayProp, dayIndex, inse
     setSearching(true);
     setSearchMessage('');
     try {
-      // Address input is poorly handled by autocomplete/Nominatim. Use Places
-      // Text Search for an address or pasted Maps URL, then fill the first
-      // matching place directly into the existing form.
-      if (pasted.looksLikeAddress && hasGooglePlacesApiKey()) {
-        const googleResults = await searchGooglePlaces(query);
-        if (request !== searchVersion.current) return;
-        if (googleResults.length) {
-          await chooseResult(googleResults[0]);
-          return;
-        }
-      }
+      // searchPlaces owns provider fallback and request caching. Calling Google
+      // directly here would duplicate the debounced request and burn quota.
       const nextResults = await searchPlaces(query);
       if (request !== searchVersion.current) return;
+      if (pasted.looksLikeAddress && nextResults[0]?.provider === 'google') {
+        await chooseResult(nextResults[0]);
+        return;
+      }
       setResults(nextResults);
       setSearchMessage(nextResults.length ? '' : '找不到結果，請確認名稱或手動調整地圖位置。');
     } catch (error) {
